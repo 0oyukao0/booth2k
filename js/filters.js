@@ -2,15 +2,19 @@
 // output aspect, optionally mirrors it, and applies a Y2K look + adjustments.
 
 export const FILTERS = [
-  { id: 0, name: 'Natural' },
-  { id: 1, name: 'Digicam' },
-  { id: 2, name: 'Cyber' },
-  { id: 3, name: 'Chrome' },
-  { id: 4, name: 'Glitch' },
-  { id: 5, name: 'Dreamy' },
-  { id: 6, name: 'Webcam' },
-  { id: 7, name: 'Holo' },
-  { id: 8, name: 'Bondi' },
+  { id: 0, name: 'ナチュラル' },
+  { id: 9, name: '美肌' },
+  { id: 10, name: '美白盛り' },
+  { id: 5, name: 'ゆめかわ' },
+  { id: 1, name: '平成デジカメ' },
+  { id: 11, name: 'セピア' },
+  { id: 12, name: 'モノクロ' },
+  { id: 6, name: 'ガラケー' },
+  { id: 2, name: 'サイバー' },
+  { id: 7, name: 'ホロ' },
+  { id: 3, name: 'クローム' },
+  { id: 4, name: 'グリッチ' },
+  { id: 8, name: 'ソーダ' },
 ];
 
 // Filters whose look changes over time (animate in preview + video export).
@@ -68,7 +72,7 @@ void main(){
     c = tex(uv);
   }
 
-  if (u_mode == 5) { // dreamy: soft bloom + pink haze
+  if (u_mode == 5 || u_mode == 9 || u_mode == 10) { // soft blur family
     vec3 b = vec3(0.0);
     vec2 r = vec2(14.0) / u_res;
     for (int i = 0; i < 8; i++) {
@@ -77,9 +81,19 @@ void main(){
       b += tex(uv + vec2(cos(a + 0.39), sin(a + 0.39)) * r * 2.2);
     }
     b /= 16.0;
-    c = mix(c, max(c, b), 0.65);
-    c = mix(c, vec3(1.0, 0.82, 0.95), 0.14);
-    c = c * 0.9 + 0.07;
+    if (u_mode == 5) { // dreamy: soft bloom + pink haze
+      c = mix(c, max(c, b), 0.65);
+      c = mix(c, vec3(1.0, 0.82, 0.95), 0.14);
+      c = c * 0.9 + 0.07;
+    } else if (u_mode == 9) { // bihada: smooth skin, soft and rosy
+      c = mix(c, b, 0.5);
+      c = c * 0.93 + 0.08;
+      c = mix(c, vec3(1.0, 0.86, 0.9), 0.07);
+    } else { // bihaku mori: blown-out purikura white
+      c = mix(c, max(c, b), 0.5);
+      c = 1.0 - (1.0 - c) * 0.68;
+      c *= vec3(1.0, 0.97, 1.03);
+    }
   }
 
   // user adjustments
@@ -114,12 +128,17 @@ void main(){
     float L = luma(c);
     vec3 h = hue(fract(v_uv.x * 0.6 + v_uv.y * 0.4 + L * 0.8 + u_time * 0.08));
     c = mix(c, c * 0.6 + h * 0.55, 0.42);
-  } else if (u_mode == 8) { // bondi blue mono
+  } else if (u_mode == 11) { // sepia memories
+    float L = luma(c);
+    c = vec3(L) * vec3(1.08, 0.93, 0.74) + vec3(0.04, 0.02, 0.0);
+  } else if (u_mode == 12) { // high-contrast mono
+    c = vec3(smoothstep(0.05, 0.95, luma(c)));
+  } else if (u_mode == 8) { // soda blue mono
     float L = luma(c);
     c = mix(vec3(0.0, 0.17, 0.3), vec3(0.76, 1.0, 1.0), L);
   }
 
-  if (u_mode == 1 || u_mode == 3 || u_mode == 6) {
+  if (u_mode == 1 || u_mode == 3 || u_mode == 6 || u_mode == 11) {
     float d = distance(v_uv, vec2(0.5));
     c *= 1.0 - smoothstep(0.45, 0.88, d) * 0.45;
   }

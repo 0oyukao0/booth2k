@@ -1,16 +1,31 @@
 {
-  "name": "BOOTH 2K",
-  "short_name": "BOOTH 2K",
-  "description": "A Y2K photo booth: snap, glam it up, draw with Apple Pencil, and AirDrop it.",
+  "name": "プリ♡2K",
+  "short_name": "プリ♡2K",
+  "description": "平成プリクラ風フォトブース：撮る・盛る・Apple Pencilでらくがき・AirDrop",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#efe6ff",
-  "theme_color": "#e6dcff",
+  "background_color": "#ffe6f4",
+  "theme_color": "#ffd9ef",
   "icons": [
-    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
-    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "icons/icon-180.png", "sizes": "180x180", "type": "image/png" }
-  ]
+    {
+      "src": "icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-180.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    }
+  ],
+  "lang": "ja"
 }

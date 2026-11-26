@@ -2,16 +2,21 @@
 // they can be re-rendered for undo, for export, and animated (glitter).
 
 export const PENS = [
-  { id: 'gel', name: 'Gel Pen', size: 10 },
-  { id: 'marker', name: 'Marker', size: 34 },
-  { id: 'neon', name: 'Neon', size: 14 },
-  { id: 'glitter', name: 'Glitter', size: 24 },
-  { id: 'holo', name: 'Holo', size: 18 },
-  { id: 'puffy', name: 'Puffy', size: 24 },
-  { id: 'calli', name: 'Calligraphy', size: 24 },
-  { id: 'spray', name: 'Spray', size: 60 },
-  { id: 'eraser', name: 'Eraser', size: 44 },
+  { id: 'fuchi', name: 'ふちどり', size: 12 },
+  { id: 'gel', name: 'ゲルペン', size: 10 },
+  { id: 'glitter', name: 'ラメ', size: 24 },
+  { id: 'hearts', name: 'ハート', size: 22 },
+  { id: 'neon', name: 'ネオン', size: 14 },
+  { id: 'holo', name: 'ホロ', size: 18 },
+  { id: 'puffy', name: 'ぷっくり', size: 24 },
+  { id: 'marker', name: 'マーカー', size: 34 },
+  { id: 'calli', name: '筆ペン', size: 24 },
+  { id: 'spray', name: 'スプレー', size: 60 },
+  { id: 'eraser', name: '消しゴム', size: 44 },
 ];
+
+// Pens whose ink animates (twinkle / pulse) in preview and video.
+export const ANIMATED_PENS = new Set(['glitter', 'hearts']);
 
 /* ---------- color helpers ---------- */
 export function hexToRgb(hex) {
@@ -67,6 +72,20 @@ export function addPoint(st, pt) {
         ph: Math.random() * Math.PI * 2,
       });
     }
+  } else if (st.pen === 'hearts') {
+    const gap = s * 1.55;
+    const shades = [st.color, mix(st.color, '#ffffff', 0.5), st.color, '#ffffff'];
+    const put = (x, y) => st.particles.push({
+      x, y, r: s * (0.7 + 0.35 * pt.p), rot: rnd(-0.35, 0.35),
+      c: shades[st.particles.length % shades.length], ph: Math.random() * Math.PI * 2,
+    });
+    if (!prev) { put(pt.x, pt.y); st.since = 0; }
+    else {
+      const d = Math.hypot(pt.x - prev.x, pt.y - prev.y);
+      let pos = gap - (st.since || 0);
+      while (pos <= d) { const k = pos / d; put(prev.x + (pt.x - prev.x) * k, prev.y + (pt.y - prev.y) * k); pos += gap; }
+      st.since = d - (pos - gap);
+    }
   } else if (st.pen === 'spray') {
     const dist = prev ? Math.hypot(pt.x - prev.x, pt.y - prev.y) : 0;
     const n = Math.round((s * 0.25 + dist * 0.6) * (0.35 + pt.p));
@@ -115,6 +134,18 @@ function star4(ctx, x, y, r) {
   ctx.quadraticCurveTo(x - k, y - k, x, y - r);
 }
 
+export function heartPath(ctx, x, y, r, rot = 0) {
+  ctx.save();
+  ctx.translate(x, y); ctx.rotate(rot); ctx.scale(r / 100, r / 100);
+  ctx.moveTo(0, -45);
+  ctx.bezierCurveTo(-25, -100, -112, -92, -110, -18);
+  ctx.bezierCurveTo(-108, 34, -42, 64, 0, 98);
+  ctx.bezierCurveTo(42, 64, 108, 34, 110, -18);
+  ctx.bezierCurveTo(112, -92, 25, -100, 0, -45);
+  ctx.closePath();
+  ctx.restore();
+}
+
 /* ---------- per-pen drawing ---------- */
 function drawPen(ctx, st, t, animate) {
   const pts = st.points;
@@ -123,6 +154,26 @@ function drawPen(ctx, st, t, animate) {
   ctx.lineJoin = 'round';
 
   switch (st.pen) {
+    case 'fuchi': { // classic purikura outlined pen
+      smoothPath(ctx, pts);
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = s * 1.9;
+      ctx.stroke();
+      ctx.strokeStyle = st.color;
+      ctx.lineWidth = s;
+      ctx.stroke();
+      break;
+    }
+    case 'hearts': {
+      ctx.lineWidth = Math.max(2, s * 0.14);
+      ctx.strokeStyle = '#ffffff';
+      for (const q of st.particles) {
+        const k = animate ? 1 + 0.12 * Math.sin(t * 4.5 + q.ph) : 1;
+        ctx.beginPath(); heartPath(ctx, q.x, q.y, q.r * k, q.rot);
+        ctx.fillStyle = q.c; ctx.fill(); ctx.stroke();
+      }
+      break;
+    }
     case 'gel': {
       ctx.strokeStyle = st.color;
       eachSeg(pts, (a, c, b, p) => {
@@ -306,7 +357,7 @@ export function drawPenPreview(canvas, penId, color) {
     ctx.restore();
     return;
   }
-  const sizes = { gel: 7, marker: 14, neon: 7, glitter: 12, holo: 10, puffy: 11, calli: 12, spray: 26 };
+  const sizes = { fuchi: 6, gel: 7, marker: 14, neon: 7, glitter: 12, hearts: 9, holo: 10, puffy: 11, calli: 12, spray: 26 };
   const st = newStroke(penId, color, sizes[penId] * (W / 96), 1);
   const n = 28;
   for (let i = 0; i <= n; i++) {

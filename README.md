@@ -1,28 +1,25 @@
-# BOOTH 2K ✦ Y2K photo booth (web app)
+# プリ♡2K — 平成プリクラ風フォトブース（Webアプリ）
 
-No build step. It's plain HTML, CSS and JS modules, so you can host this folder as is.
+公開URL: https://0oyukao0.github.io/booth2k/
 
-## Put it online (camera + AirDrop need https)
-Any static host works:
-- **Netlify Drop**: drag the `booth2k` folder onto https://app.netlify.com/drop
-- **Cloudflare Pages** or **GitHub Pages**: upload the folder as the site root
+ビルド不要。HTML / CSS / JSモジュールだけなので、このフォルダをそのまま置けば動きます。
+iPhone・iPadの Safari で開いて **共有 → ホーム画面に追加** すると、アプリのように全画面で起動します（1回開けばオフラインでも起動）。
 
-Then on the iPad or iPhone, open the link in Safari, tap **Share → Add to Home Screen**, and launch it from the icon. It opens full screen with no Safari bars. After the first visit it still opens offline.
-
-## How it works
-| Feature | How |
+## できること
+| 機能 | 内容 |
 |---|---|
-| Photo / Live 3s | `getUserMedia` camera → 3:4 still, or a 3-second `MediaRecorder` clip |
-| Filters | WebGL shader: Natural, Digicam, Cyber, Chrome, Glitch, Dreamy, Webcam, Holo, Bondi + sliders |
-| Stickers | 12 vector Y2K stickers, word art, emoji; drag, pinch-rotate, corner handle, 6 animations |
-| Apple Pencil | Pointer Events: pressure, tilt/azimuth (calligraphy nib), hover preview, palm rejection (when a Pencil is detected, fingers move stickers and only the Pencil draws) |
-| Pens | Gel, Marker, Neon, Glitter (twinkles in video), Holo, Puffy, Calligraphy, Spray, Eraser |
-| Frames | Chrome, Holo, Bubble, Digicam HUD, Retro window + custom caption, orange date stamp |
-| Share | Exports JPG or 3s MP4 (animated stickers, glitter and filters baked in) → `navigator.share` → iOS share sheet → **AirDrop** |
+| 撮影 | 1枚 / 4コマ（プリ帳シール風の2×2レイアウト）/ 動くプリ（3秒動画） |
+| 音声 | 「さん、に、いち、はい、チーズ！」の撮影ボイス（OFFにもできる） |
+| 盛り | 美肌・美白盛り・ゆめかわ・平成デジカメ・セピア・モノクロ・ガラケー・サイバー・ホロ ほか＋明るさなどの調整 |
+| スタンプ | ねこ耳・うさ耳・王冠・天使の輪・ハート・リボンなど、平成ギャル文字（ずっ友だょ♡ など）、絵文字。動き：ふわふわ・ドキドキ・ゆらゆら・くるくる・キラキラ |
+| らくがき | ふちどり・ゲルペン・ラメ・ハート・ネオン・ホロ・ぷっくり・マーカー・筆ペン・スプレー・消しゴム。Apple Pencilの筆圧・傾き・ホバー、パームリジェクション対応 |
+| もじ | ふち文字・ぷっくり・クローム・ネオン・デジタル |
+| フレーム | レース・ハート・ドット・ホロ・クローム・デジカメ・パソコン＋好きな文字、デジカメ風日付 |
+| 共有 | JPG または 3秒MP4（スタンプやラメが動く）→ 共有シート → **AirDrop** |
 
-## Files
-- `js/app.js`: screens, camera, gestures, undo/redo, export and share
-- `js/filters.js`: WebGL filter pipeline
-- `js/pens.js`: stroke engine and pen styles
-- `js/decor.js`: stickers, text styles, frames, date stamp
-- `icons/ui/`: interface icons from Streamline (Solar Linear, free set)
+## ファイル
+- `js/app.js` — 画面、撮影（4コマ・音声）、ジェスチャー、元に戻す、書き出し・共有
+- `js/filters.js` — WebGLフィルター
+- `js/pens.js` — ペンの描画エンジン
+- `js/decor.js` — スタンプ、文字、フレーム、日付
+- `icons/ui/` — UIアイコン（Streamline「Solar Linear」無料セット）

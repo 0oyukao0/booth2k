@@ -8,7 +8,7 @@
   --cyan: #5ce1ff;
   --glass: rgba(255, 255, 255, 0.55);
   --glass-edge: rgba(255, 255, 255, 0.9);
-  --round: "SF Pro Rounded", ui-rounded, "Arial Rounded MT Bold", "Helvetica Neue", system-ui, sans-serif;
+  --round: "Hiragino Maru Gothic ProN", "ヒラギノ丸ゴ ProN", "SF Pro Rounded", ui-rounded, "Arial Rounded MT Bold", "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif;
   --mono: ui-monospace, Menlo, "Courier New", monospace;
   --safe-t: env(safe-area-inset-top, 0px);
   --safe-b: env(safe-area-inset-bottom, 0px);
@@ -21,7 +21,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: non
 body {
   font-family: var(--round);
   color: var(--ink);
-  background: #efe6ff;
+  background: #ffe6f4;
   -webkit-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;
@@ -35,10 +35,11 @@ input, textarea { font: inherit; }
 #bg {
   position: fixed; inset: 0; z-index: 0;
   background:
-    radial-gradient(60% 45% at 15% 10%, #ffd1f5 0%, transparent 70%),
-    radial-gradient(55% 40% at 90% 20%, #bfeaff 0%, transparent 70%),
-    radial-gradient(70% 50% at 70% 95%, #d9c9ff 0%, transparent 70%),
-    linear-gradient(160deg, #f6eeff, #e3f4ff 50%, #ffe6f6);
+    radial-gradient(60% 45% at 15% 10%, #ffc4ea 0%, transparent 70%),
+    radial-gradient(55% 40% at 90% 20%, #c9f0ff 0%, transparent 70%),
+    radial-gradient(70% 50% at 70% 95%, #e6d4ff 0%, transparent 70%),
+    radial-gradient(circle, rgba(255, 255, 255, 0.7) 3px, transparent 4px) 0 0 / 36px 36px,
+    linear-gradient(160deg, #ffeefa, #fbeaff 50%, #ffe1f2);
 }
 #bg .grid {
   position: absolute; inset: -50% -20% 0 -20%;
@@ -98,8 +99,8 @@ input, textarea { font: inherit; }
 }
 .logo { font-size: clamp(48px, 12vw, 92px); line-height: 1.05; white-space: nowrap; }
 .logo.small { font-size: 26px; -webkit-text-stroke-width: 1px; }
-.logo-star { display: inline-block; color: var(--pink); -webkit-text-fill-color: var(--pink); -webkit-text-stroke: 0; margin: 0 0.04em; animation: spin 6s linear infinite; }
-@keyframes spin { to { transform: rotate(360deg); } }
+.logo-heart { display: inline-block; color: var(--pink); -webkit-text-fill-color: var(--pink); -webkit-text-stroke: 0; margin: 0 0.04em; animation: beat 1.2s ease-in-out infinite; }
+@keyframes beat { 0%, 100% { transform: scale(1); } 15% { transform: scale(1.18); } 30% { transform: scale(1); } 45% { transform: scale(1.1); } }
 
 .gel {
   position: relative;
@@ -165,7 +166,7 @@ input, textarea { font: inherit; }
   border-radius: 36px; padding: 40px 28px 26px; max-width: 520px; width: 100%;
   display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center;
 }
-.tagline { margin: 0 0 10px; font-weight: 700; color: var(--ink-soft); letter-spacing: 0.04em; }
+.tagline { margin: 0 0 10px; font-weight: 700; color: var(--ink-soft); letter-spacing: 0.04em; line-height: 1.6; }
 .loader { display: flex; flex-direction: column; align-items: center; gap: 6px; margin-top: 12px; font: 700 12px var(--mono); color: var(--ink-soft); }
 .loader-bar { width: 220px; height: 18px; border: 2px solid var(--ink); border-radius: 8px; background: #fff; padding: 2px; overflow: hidden; }
 .loader-bar i {
@@ -208,6 +209,7 @@ input, textarea { font: inherit; }
   font-size: min(42vw, 260px); font-weight: 900; pointer-events: none;
   color: #fff; text-shadow: 0 0 30px var(--pink), 0 0 60px var(--lilac);
 }
+.countdown.phrase { font-size: min(13vw, 84px); text-align: center; padding: 0 20px; line-height: 1.2; }
 .countdown.pop { animation: pop 0.9s ease-out; }
 @keyframes pop { from { transform: scale(1.6); opacity: 0; } 20% { opacity: 1; } to { transform: scale(0.9); opacity: 0.2; } }
 .flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
@@ -221,8 +223,8 @@ input, textarea { font: inherit; }
 
 .cam-controls { display: flex; flex-direction: column; align-items: center; gap: 14px; padding-top: 8px; }
 .mode-switch { display: flex; padding: 4px; border-radius: 999px; background: rgba(255, 255, 255, 0.55); border: 1.5px solid #fff; }
-.mode-switch button { border: 0; background: none; padding: 8px 18px; border-radius: 999px; font: 800 13px var(--mono); letter-spacing: 0.08em; color: var(--ink-soft); }
-.mode-switch button.on { background: var(--ink); color: #fff; }
+.mode-switch button { border: 0; background: none; padding: 8px 18px; border-radius: 999px; font-weight: 800; font-size: 14px; letter-spacing: 0.04em; color: var(--ink-soft); }
+.mode-switch button.on { background: linear-gradient(180deg, #ff9adf, #ff3eb5); color: #fff; }
 .shutter-row { display: flex; align-items: center; justify-content: center; gap: 40px; }
 .round-btn {
   width: 56px; height: 56px; border-radius: 50%;
@@ -352,7 +354,8 @@ textarea, .field input {
 textarea:focus, .field input:focus { box-shadow: 0 0 0 3px rgba(180, 140, 255, 0.5); }
 .field { display: flex; flex-direction: column; gap: 4px; font-weight: 800; font-size: 12px; color: var(--ink-soft); margin: 4px 0 12px; }
 .style-row { display: flex; gap: 6px; margin: 8px 0; }
-.style-row button { flex: 1; border: 1.5px solid #fff; background: rgba(255, 255, 255, 0.55); border-radius: 12px; padding: 8px 4px; font-weight: 800; font-size: 13px; }
+.style-row { flex-wrap: wrap; }
+.style-row button { flex: 1 0 auto; white-space: nowrap; border: 1.5px solid #fff; background: rgba(255, 255, 255, 0.55); border-radius: 12px; padding: 8px 4px; font-weight: 800; font-size: 13px; }
 .style-row button.on { background: var(--ink); color: #fff; border-color: var(--ink); }
 #addText { width: 100%; }
 

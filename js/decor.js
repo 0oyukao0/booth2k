@@ -1,33 +1,37 @@
+import { heartPath } from './pens.js';
+
 // Stickers, text, frames and the digicam date stamp — all drawn as vectors
 // so they stay crisp at export size and can animate in video.
 
-export const ROUNDED = '"SF Pro Rounded", ui-rounded, "Arial Rounded MT Bold", "Helvetica Neue", system-ui, sans-serif';
+export const ROUNDED = '"Hiragino Maru Gothic ProN", "ヒラギノ丸ゴ ProN", "SF Pro Rounded", ui-rounded, "Arial Rounded MT Bold", "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif';
 const RETRO = 'Verdana, Tahoma, "Trebuchet MS", sans-serif';
 const MONO = 'ui-monospace, Menlo, "Courier New", monospace';
 
-export const ART = ['sparkle', 'star', 'heart', 'butterfly', 'cd', 'phone', 'error', 'loading', 'cursor', 'smiley', 'alien', 'bow'];
+export const ART = ['nekomimi', 'usamimi', 'crown', 'halo', 'heart', 'sparkle', 'bow', 'star', 'butterfly', 'phone', 'cd', 'error', 'loading', 'cursor', 'smiley', 'alien'];
 export const EMOJI = ['💖', '✨', '🦋', '🌸', '⭐️', '💿', '📀', '💾', '📟', '📼', '🎀', '🍒', '👽', '🛼', '💅', '🌈', '🔮', '🪩', '👑', '💋', '🧚', '🍓', '😎', '🫶'];
 export const WORDS = [
-  { text: 'XOXO', style: 'chrome' },
-  { text: 'BFF 4EVER', style: 'bubble' },
-  { text: 'OMG!!', style: 'neon' },
-  { text: 'Y2K', style: 'chrome' },
-  { text: 'cutie.exe', style: 'lcd' },
-  { text: '✦ 2000 ✦', style: 'chrome' },
-  { text: 'LOL', style: 'bubble' },
-  { text: '#1 BESTIE', style: 'neon' },
+  { text: 'ずっ友だょ♡', style: 'fuchi' },
+  { text: 'なかよし', style: 'bubble' },
+  { text: 'LOVE♡', style: 'chrome' },
+  { text: '最強', style: 'neon' },
+  { text: 'ぁりがとぉ', style: 'fuchi' },
+  { text: 'プリ撮ったょ', style: 'bubble' },
+  { text: '超かわ', style: 'neon' },
+  { text: '放課後', style: 'lcd' },
+  { text: '2人の思ぃ出', style: 'fuchi' },
+  { text: 'ハピバ♪', style: 'bubble' },
 ];
 export const ANIMS = [
-  { id: 'none', name: 'Still' },
-  { id: 'bob', name: 'Bob' },
-  { id: 'pulse', name: 'Pulse' },
-  { id: 'wiggle', name: 'Wiggle' },
-  { id: 'spin', name: 'Spin' },
-  { id: 'twinkle', name: 'Twinkle' },
+  { id: 'none', name: '止める' },
+  { id: 'bob', name: 'ふわふわ' },
+  { id: 'pulse', name: 'ドキドキ' },
+  { id: 'wiggle', name: 'ゆらゆら' },
+  { id: 'spin', name: 'くるくる' },
+  { id: 'twinkle', name: 'キラキラ' },
 ];
 
-const ART_DIMS = { error: [340, 200], loading: [340, 120], phone: [150, 290], cursor: [130, 190] };
-const ART_ANIM = { sparkle: 'twinkle', star: 'spin', heart: 'pulse', butterfly: 'wiggle', cd: 'spin', loading: 'none', error: 'bob', cursor: 'bob' };
+const ART_DIMS = { error: [340, 200], loading: [340, 120], phone: [150, 290], cursor: [130, 190], nekomimi: [330, 160], usamimi: [250, 300], crown: [250, 190], halo: [270, 110] };
+const ART_ANIM = { sparkle: 'twinkle', star: 'spin', heart: 'pulse', butterfly: 'wiggle', cd: 'spin', loading: 'none', error: 'bob', cursor: 'bob', nekomimi: 'wiggle', usamimi: 'wiggle', crown: 'twinkle', halo: 'bob' };
 
 export function rrect(ctx, x, y, w, h, r) {
   r = Math.min(r, w / 2, h / 2);
@@ -163,6 +167,14 @@ export function drawText(ctx, st) {
         ctx.fillStyle = g; ctx.fillText(line, 0, y);
         break;
       }
+      case 'fuchi': { // double-outlined purikura lettering
+        ctx.lineWidth = FS * 0.44; ctx.strokeStyle = color; ctx.strokeText(line, 0, y);
+        ctx.lineWidth = FS * 0.26; ctx.strokeStyle = '#ffffff'; ctx.strokeText(line, 0, y);
+        const g = ctx.createLinearGradient(0, y - FS * 0.45, 0, y + FS * 0.45);
+        g.addColorStop(0, '#ffffff'); g.addColorStop(0.45, color); g.addColorStop(1, color);
+        ctx.fillStyle = g; ctx.fillText(line, 0, y);
+        break;
+      }
       case 'lcd': {
         ctx.save();
         ctx.shadowColor = '#ff5a00'; ctx.shadowBlur = 22;
@@ -179,6 +191,65 @@ function drawArt(ctx, key, t, animate) {
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
   switch (key) {
+    case 'nekomimi': {
+      for (const sx of [-1, 1]) {
+        ctx.save();
+        ctx.translate(sx * 95, 10); ctx.rotate(sx * 0.28);
+        ctx.beginPath();
+        ctx.moveTo(-58, 62); ctx.quadraticCurveTo(-48, -40, 0, -78); ctx.quadraticCurveTo(48, -40, 58, 62); ctx.closePath();
+        const g = ctx.createLinearGradient(0, -78, 0, 62);
+        g.addColorStop(0, '#ffb8e4'); g.addColorStop(1, '#ff6fc4');
+        ctx.fillStyle = g; ctx.fill();
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 8; ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(-30, 54); ctx.quadraticCurveTo(-24, -14, 0, -40); ctx.quadraticCurveTo(24, -14, 30, 54); ctx.closePath();
+        ctx.fillStyle = '#ffe3f4'; ctx.fill();
+        ctx.restore();
+      }
+      break;
+    }
+    case 'usamimi': {
+      for (const sx of [-1, 1]) {
+        ctx.save();
+        ctx.translate(sx * 56, 0); ctx.rotate(sx * 0.2);
+        ctx.beginPath(); ctx.ellipse(0, 0, 44, 135, 0, 0, Math.PI * 2);
+        ctx.fillStyle = '#ffffff'; ctx.fill();
+        ctx.strokeStyle = '#ffb3e0'; ctx.lineWidth = 7; ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(0, 12, 22, 100, 0, 0, Math.PI * 2);
+        ctx.fillStyle = '#ffc2e6'; ctx.fill();
+        ctx.restore();
+      }
+      break;
+    }
+    case 'crown': {
+      ctx.beginPath();
+      ctx.moveTo(-100, 60); ctx.lineTo(-112, -48); ctx.lineTo(-55, 2); ctx.lineTo(0, -80);
+      ctx.lineTo(55, 2); ctx.lineTo(112, -48); ctx.lineTo(100, 60); ctx.closePath();
+      const g = ctx.createLinearGradient(0, -80, 0, 70);
+      g.addColorStop(0, '#fff7c2'); g.addColorStop(0.45, '#ffd23f'); g.addColorStop(0.7, '#e3a400'); g.addColorStop(1, '#fff1a0');
+      ctx.fillStyle = g; ctx.fill();
+      ctx.strokeStyle = '#b07800'; ctx.lineWidth = 6; ctx.stroke();
+      ctx.beginPath(); rrect(ctx, -104, 42, 208, 36, 12);
+      ctx.fillStyle = '#ffe066'; ctx.fill(); ctx.stroke();
+      for (const [x, c] of [[-60, '#ff4fb0'], [0, '#5ce1ff'], [60, '#ff4fb0']]) {
+        ctx.beginPath(); heartPath(ctx, x, 60, 15);
+        ctx.fillStyle = c; ctx.fill();
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3; ctx.stroke();
+      }
+      ctx.fillStyle = '#ffffff';
+      for (const [x, y] of [[-112, -48], [0, -80], [112, -48]]) { ctx.beginPath(); ctx.arc(x, y, 13, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = '#b07800'; ctx.lineWidth = 4; ctx.stroke(); }
+      break;
+    }
+    case 'halo': {
+      ctx.save();
+      ctx.shadowColor = '#fff3a0'; ctx.shadowBlur = 24;
+      ctx.beginPath(); ctx.ellipse(0, 0, 112, 34, 0, 0, Math.PI * 2);
+      ctx.strokeStyle = '#ffe680'; ctx.lineWidth = 22; ctx.stroke();
+      ctx.restore();
+      ctx.beginPath(); ctx.ellipse(0, -3, 112, 34, 0, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = 7; ctx.stroke();
+      break;
+    }
     case 'sparkle': {
       const g = ctx.createRadialGradient(0, 0, 4, 0, 0, 100);
       g.addColorStop(0, '#ffffff'); g.addColorStop(0.35, '#ffe1f7'); g.addColorStop(1, '#b48cff');
@@ -399,18 +470,20 @@ function drawArt(ctx, key, t, animate) {
 
 /* ---------- frames ---------- */
 export const FRAMES = [
-  { id: 'none', name: 'None' },
-  { id: 'chrome', name: 'Chrome' },
-  { id: 'holo', name: 'Holo' },
-  { id: 'bubble', name: 'Bubble' },
-  { id: 'digicam', name: 'Digicam' },
-  { id: 'window', name: 'Window' },
+  { id: 'none', name: 'なし' },
+  { id: 'lace', name: 'レース' },
+  { id: 'hearts', name: 'ハート' },
+  { id: 'bubble', name: 'ドット' },
+  { id: 'holo', name: 'ホロ' },
+  { id: 'chrome', name: 'クローム' },
+  { id: 'digicam', name: 'デジカメ' },
+  { id: 'window', name: 'パソコン' },
 ];
 
 // The photo area each frame leaves visible (used to place the date stamp).
 export function frameInner(id, W, H) {
   switch (id) {
-    case 'chrome': case 'holo': case 'bubble': return { x: 60, y: 60, w: W - 120, h: H - 60 - 190 };
+    case 'chrome': case 'holo': case 'bubble': case 'lace': case 'hearts': return { x: 60, y: 60, w: W - 120, h: H - 60 - 190 };
     case 'window': return { x: 24, y: 24 + 92, w: W - 48, h: H - 48 - 92 - 74 };
     default: return { x: 0, y: 0, w: W, h: H };
   }
@@ -428,6 +501,45 @@ export function drawFrame(ctx, id, W, H, t, animate, caption, dateText) {
   const inner = frameInner(id, W, H);
   ctx.save();
   switch (id) {
+    case 'lace': {
+      borderPath(ctx, W, H, inner); ctx.fillStyle = '#ffd3ea'; ctx.fill('evenodd');
+      ctx.save(); borderPath(ctx, W, H, inner); ctx.clip('evenodd');
+      ctx.fillStyle = 'rgba(255,255,255,0.55)';
+      for (let y = 14; y < H; y += 44) for (let x = (y / 44) % 2 ? 14 : 36; x < W; x += 44) { ctx.beginPath(); ctx.arc(x, y, 5, 0, Math.PI * 2); ctx.fill(); }
+      ctx.restore();
+      // scalloped lace edge around the photo
+      const r = 20, step = 36;
+      const edge = [];
+      for (let x = inner.x + 20; x <= inner.x + inner.w - 20; x += step) { edge.push([x, inner.y]); edge.push([x, inner.y + inner.h]); }
+      for (let y = inner.y + 20; y <= inner.y + inner.h - 20; y += step) { edge.push([inner.x, y]); edge.push([inner.x + inner.w, y]); }
+      ctx.fillStyle = '#ffffff';
+      for (const [x, y] of edge) { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); }
+      ctx.fillStyle = '#ffd3ea';
+      for (const [x, y] of edge) { ctx.beginPath(); ctx.arc(x, y, 5, 0, Math.PI * 2); ctx.fill(); }
+      ctx.beginPath(); rrect(ctx, inner.x, inner.y, inner.w, inner.h, 42);
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 10; ctx.stroke();
+      ctx.save(); ctx.translate(W / 2, 46); ctx.scale(0.62, 0.62); drawArt(ctx, 'bow', t, animate); ctx.restore();
+      drawCaption(ctx, caption, W / 2, H - 95, 'bubble');
+      break;
+    }
+    case 'hearts': {
+      const g = ctx.createLinearGradient(0, 0, W, H);
+      g.addColorStop(0, '#ffb3dd'); g.addColorStop(0.5, '#e2c6ff'); g.addColorStop(1, '#ffc7e6');
+      borderPath(ctx, W, H, inner); ctx.fillStyle = g; ctx.fill('evenodd');
+      ctx.save(); borderPath(ctx, W, H, inner); ctx.clip('evenodd');
+      const rnd = seeded(11);
+      for (let i = 0; i < 60; i++) {
+        const x = rnd() * W, y = rnd() * H, r = 14 + rnd() * 26;
+        const k = animate ? 1 + 0.15 * Math.sin(t * 4 + i) : 1;
+        ctx.beginPath(); heartPath(ctx, x, y, r * k, (rnd() - 0.5) * 0.8);
+        ctx.fillStyle = ['#ffffff', '#ff5fbf', '#ff9ad8', '#ffffff'][i % 4]; ctx.fill();
+      }
+      ctx.restore();
+      ctx.beginPath(); rrect(ctx, inner.x, inner.y, inner.w, inner.h, 42);
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 12; ctx.stroke();
+      drawCaption(ctx, caption, W / 2, H - 95, 'bubble');
+      break;
+    }
     case 'chrome': {
       const g = ctx.createLinearGradient(0, 0, W, H);
       [['#f8fbff', 0], ['#a9b4c8', 0.16], ['#ffffff', 0.3], ['#68758f', 0.48], ['#e9eef6', 0.64], ['#97a3ba', 0.82], ['#ffffff', 1]].forEach(([c, o]) => g.addColorStop(o, c));
@@ -516,7 +628,7 @@ export function drawFrame(ctx, id, W, H, t, animate, caption, dateText) {
       });
       const sy = H - 24 - 74 + 12;
       ctx.font = `30px ${RETRO}`; ctx.textAlign = 'left'; ctx.fillStyle = '#2b2470';
-      ctx.fillText(`${dateText}  ·  1080×1440  ·  100% cute`, 40, sy + 26);
+      ctx.fillText(`${dateText}  ·  かわいさ 100%`, 40, sy + 26);
       ctx.strokeStyle = '#5b5578'; ctx.lineWidth = 3; ctx.strokeRect(inner.x, inner.y, inner.w, inner.h);
       break;
     }

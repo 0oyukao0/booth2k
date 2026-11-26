@@ -1,5 +1,5 @@
 import { FilterRenderer, FILTERS, ANIMATED_FILTERS, DEFAULT_ADJUST } from './filters.js';
-import { PENS, newStroke, addPoint, renderStroke, renderStrokes, drawPenPreview } from './pens.js';
+import { PENS, ANIMATED_PENS, newStroke, addPoint, renderStroke, renderStrokes, drawPenPreview } from './pens.js';
 import {
   ART, EMOJI, WORDS, ANIMS, FRAMES, makeSticker, drawSticker, drawFrame,
   drawDateStamp, dateString, rrect,
@@ -12,7 +12,7 @@ const LIVE_MS = 3000;
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 
-const PALETTE = ['#ff3eb5', '#ff8ad8', '#b48cff', '#7a5cff', '#00a6d6', '#5ce1ff', '#7dff6a', '#fff04d', '#ff7a1a', '#ff2d2d', '#ffffff', '#c7ccd6', '#222433'];
+const PALETTE = ['#ff3eb5', '#ff8ad8', '#ffc2e6', '#b48cff', '#d9c9ff', '#00a6d6', '#9fe8ff', '#7dff6a', '#b8ffd9', '#fff04d', '#ff7a1a', '#ff2d2d', '#ffffff', '#c7ccd6', '#222433'];
 
 /* ================= state ================= */
 const S = {
@@ -20,12 +20,13 @@ const S = {
   stream: null,
   mode: 'photo',
   timer: true,
+  voice: true,
   busy: false,
   base: null,         // { still: canvas(1080x1440, mirror baked), video?, mirror, duration }
   filter: 0,
   adjust: { ...DEFAULT_ADJUST },
   frame: 'none',
-  caption: '✦ BOOTH 2K ✦',
+  caption: '♡ なかよし ♡',
   dateStamp: false,
   stickers: [],
   selected: null,
@@ -37,7 +38,7 @@ const S = {
   pencilOnly: false,
   pencilSeen: false,
   recent: [],
-  textStyle: 'chrome',
+  textStyle: 'fuchi',
   textColor: '#ff3eb5',
   tab: 'filters',
   history: [],
@@ -97,7 +98,7 @@ async function startCamera() {
   stopCamera();
   $('#camError').classList.add('hidden');
   if (!navigator.mediaDevices?.getUserMedia) {
-    camFail(window.isSecureContext ? "This browser can't open the camera." : 'The camera needs a secure (https) link.');
+    camFail(window.isSecureContext ? 'このブラウザではカメラが使えません。' : 'カメラを使うには https のリンクで開いてね。');
     return;
   }
   try {
@@ -109,7 +110,7 @@ async function startCamera() {
     camVideo.classList.toggle('mirror', S.facing === 'user');
     await camVideo.play().catch(() => {});
   } catch (e) {
-    camFail(e.name === 'NotAllowedError' ? 'Camera permission was blocked. Allow it in Settings › Safari › Camera, or use a photo.' : "Couldn't open the camera.");
+    camFail(e.name === 'NotAllowedError' ? 'カメラが許可されていません。設定 › Safari › カメラ で許可するか、写真を選んでね。' : 'カメラを開けませんでした。');
   }
 }
 function camFail(msg) {
@@ -121,15 +122,41 @@ function stopCamera() {
   S.stream = null;
 }
 
-async function countdown() {
-  if (!S.timer) return;
+/* ---------- purikura machine voice ---------- */
+let jaVoice = null;
+function pickVoice() {
+  const vs = window.speechSynthesis?.getVoices() || [];
+  jaVoice = vs.find((v) => /^ja/i.test(v.lang) && /Kyoko|O-ren|Nanami|Haruka/i.test(v.name)) || vs.find((v) => /^ja/i.test(v.lang)) || null;
+}
+if (window.speechSynthesis) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+function say(text) {
+  if (!S.voice || !window.speechSynthesis || !text) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'ja-JP'; u.rate = 1.15; u.pitch = 1.5;
+  if (jaVoice) u.voice = jaVoice;
+  speechSynthesis.speak(u);
+}
+
+function popText(el, text, phrase = false) {
+  el.textContent = text;
+  el.classList.toggle('phrase', phrase);
+  el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
+}
+async function countdown(lead = '') {
   const el = $('#countdown');
+  if (lead) { popText(el, lead, true); say(lead); await sleep(S.timer ? 1300 : 900); }
+  if (!S.timer) { el.textContent = ''; return; }
   for (const n of [3, 2, 1]) {
-    el.textContent = n;
-    el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
+    popText(el, n);
+    say({ 3: 'さん', 2: 'に', 1: 'いち' }[n]);
     await sleep(900);
   }
+  popText(el, 'ハイ、チーズ♡', true);
+  say('はい、チーズ！');
+  await sleep(500);
   el.textContent = '';
+  el.classList.remove('phrase');
 }
 function flash() {
   const f = $('#flash');
@@ -143,6 +170,7 @@ async function shoot() {
   if (S.busy || !S.stream || !camVideo.videoWidth) return;
   S.busy = true;
   try {
+    if (S.mode === 'grid4') { await shootGrid(); return; }
     await countdown();
     if (S.mode === 'photo') {
       flash();
@@ -154,6 +182,39 @@ async function shoot() {
   } finally { S.busy = false; }
 }
 
+// 4コマ: four shots in a row, laid out like a purikura sticker sheet
+async function shootGrid() {
+  const shots = [];
+  const badge = $('#shotBadge');
+  badge.classList.remove('hidden');
+  for (let i = 0; i < 4; i++) {
+    badge.textContent = `${i + 1} / 4 枚目`;
+    await countdown(i === 0 ? '' : 'つぎ、いくよ！');
+    flash();
+    shots.push(grabStill());
+    await sleep(400);
+  }
+  badge.classList.add('hidden');
+  say('おつかれさま！らくがきタイムだよ');
+  await setBase({ still: gridSheet(shots) });
+}
+function gridSheet(shots) {
+  const c = mk(W, H), x = c.getContext('2d');
+  x.fillStyle = '#ffffff'; x.fillRect(0, 0, W, H);
+  const g = 24, tw = (W - 3 * g) / 2, th = (H - 3 * g) / 2;
+  const A = tw / th;
+  let sw = W, sh = H;
+  if (W / H > A) sw = H * A; else sh = W / A;
+  shots.forEach((shot, i) => {
+    const dx = g + (i % 2) * (tw + g), dy = g + Math.floor(i / 2) * (th + g);
+    x.save();
+    x.beginPath(); rrect(x, dx, dy, tw, th, 22); x.clip();
+    x.drawImage(shot, (W - sw) / 2, (H - sh) / 2, sw, sh, dx, dy, tw, th);
+    x.restore();
+  });
+  return c;
+}
+
 function pickMime(list) {
   if (!window.MediaRecorder) return null;
   return list.find((m) => MediaRecorder.isTypeSupported?.(m)) || '';
@@ -161,7 +222,7 @@ function pickMime(list) {
 
 async function recordLive() {
   const mime = pickMime(['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm']);
-  if (mime === null) { toast('Live clips need a newer browser — took a photo instead'); flash(); await setBase({ still: grabStill() }); return; }
+  if (mime === null) { toast('動くプリはこのブラウザ非対応なので、写真で撮ったよ'); flash(); await setBase({ still: grabStill() }); return; }
   const still = grabStill();
   const rec = new MediaRecorder(S.stream, mime ? { mimeType: mime, videoBitsPerSecond: 8e6 } : undefined);
   const chunks = [];
@@ -203,7 +264,7 @@ async function loadFile(file) {
   const url = URL.createObjectURL(file);
   const img = new Image();
   img.src = url;
-  try { await img.decode(); } catch { toast("Couldn't open that image"); return; }
+  try { await img.decode(); } catch { toast('この画像は開けませんでした'); return; }
   const still = toStill(img, img.naturalWidth, img.naturalHeight, false);
   URL.revokeObjectURL(url);
   await setBase({ still });
@@ -221,7 +282,7 @@ async function setBase(base) {
   stopCamera();
   show('editor');
   buildFilterThumbs();
-  $('#videoChoiceLabel').textContent = base.video ? 'Live clip' : 'Animated clip';
+  $('#videoChoiceLabel').textContent = base.video ? '動くプリ' : 'アニメ動画';
   updateUndo();
 }
 
@@ -236,11 +297,11 @@ function fitCanvas() {
 window.addEventListener('resize', () => { fitCanvas(); });
 
 /* ================= rendering ================= */
-function hasGlitter() { return S.strokes.some((s) => s.pen === 'glitter') || current?.pen === 'glitter'; }
+function hasGlitter() { return S.strokes.some((s) => ANIMATED_PENS.has(s.pen)) || ANIMATED_PENS.has(current?.pen); }
 function needsAnimation() {
   return !!S.base?.video || ANIMATED_FILTERS.has(S.filter) || hasGlitter() ||
     S.stickers.some((s) => s.anim !== 'none' || (s.kind === 'art' && ['loading', 'butterfly'].includes(s.key))) ||
-    ['holo', 'digicam', 'chrome'].includes(S.frame);
+    ['holo', 'digicam', 'chrome', 'hearts', 'lace'].includes(S.frame);
 }
 
 // Base (filtered) layer → ctx at W x H
@@ -755,7 +816,7 @@ $('#opIn').addEventListener('input', (e) => { S.opacity = +e.target.value; $('#o
 $('#pencilOnly').addEventListener('change', (e) => { S.pencilOnly = e.target.checked; if (S.pencilOnly) showPencilHint(); });
 $('#clearDraw').onclick = () => {
   if (!S.strokes.length) return;
-  pushHistory(); S.strokes = []; rebuildDrawLayer(); toast('Drawing cleared · undo brings it back');
+  pushHistory(); S.strokes = []; rebuildDrawLayer(); toast('らくがきを消したよ（↶ で戻せるよ）');
 };
 function showPencilHint() {
   const h = $('#pencilHint');
@@ -770,7 +831,7 @@ function buildColorRow(el, get, set) {
     const b = document.createElement('button');
     b.className = 'swatch' + (hex.toLowerCase() === get().toLowerCase() ? ' on' : '');
     b.style.background = hex;
-    b.setAttribute('aria-label', `Color ${hex}`);
+    b.setAttribute('aria-label', `色 ${hex}`);
     b.onclick = () => { set(hex); buildAllColorRows(); };
     el.appendChild(b);
   };
@@ -781,7 +842,7 @@ function buildColorRow(el, get, set) {
   }
   const custom = document.createElement('label');
   custom.className = 'swatch custom';
-  custom.title = 'Pick any color';
+  custom.title = '好きな色を選ぶ';
   const inp = document.createElement('input');
   inp.type = 'color'; inp.value = get();
   inp.addEventListener('change', () => {
@@ -804,7 +865,7 @@ $$('#textStyles button').forEach((b) => b.addEventListener('click', () => {
 }));
 $('#addText').onclick = () => {
   const text = $('#textIn').value.trim();
-  if (!text) { toast('Type something first ✦'); return; }
+  if (!text) { toast('まず文字を入力してね♡'); return; }
   $('#textIn').blur();
   addSticker('text', { text, style: S.textStyle, color: S.textColor });
 };
@@ -861,13 +922,13 @@ async function exportPhoto() {
   const c = mk(W, H);
   composite(c.getContext('2d'), 0, { animate: false });
   const blob = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.92));
-  return new File([blob], `booth2k-${stamp()}.jpg`, { type: 'image/jpeg' });
+  return new File([blob], `puri2k-${stamp()}.jpg`, { type: 'image/jpeg' });
 }
 
 async function exportVideo() {
   const mime = pickMime(['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm']);
   const out = mk(VW, VH);
-  if (mime === null || !out.captureStream) throw new Error('Video export is not supported in this browser.');
+  if (mime === null || !out.captureStream) throw new Error('このブラウザは動画の書き出しに対応していません');
   out.style.cssText = 'position:fixed;left:-9999px;top:0;width:1px;height:1px;';
   document.body.appendChild(out);
   const octx = out.getContext('2d');
@@ -898,7 +959,7 @@ async function exportVideo() {
       const t = (performance.now() - t0) / 1000;
       composite(cctx, t, { animate: true, exportMode: v ? true : 'anim' });
       octx.drawImage(comp, 0, 0, VW, VH);
-      progress(Math.min(1, t / duration), `rendering… ${Math.min(duration, t).toFixed(1)}s / ${duration}s`);
+      progress(Math.min(1, t / duration), `動画をつくってるよ… ${Math.min(duration, t).toFixed(1)} / ${duration} 秒`);
       if (t < duration + 0.3) requestAnimationFrame(frame); else res();
     })();
   });
@@ -909,13 +970,13 @@ async function exportVideo() {
   filterDirty = true; // the shared GL canvas was used at another size
   const type = (rec.mimeType || mime || 'video/mp4').split(';')[0];
   const ext = type.includes('mp4') ? 'mp4' : 'webm';
-  return new File(chunks, `booth2k-${stamp()}.${ext}`, { type });
+  return new File(chunks, `puri2k-${stamp()}.${ext}`, { type });
 }
 
 async function runExport(kind) {
   $('#sheetChoose').classList.add('hidden');
   $('#sheetProgress').classList.remove('hidden');
-  progress(0, kind === 'photo' ? 'developing photo…' : 'rendering…');
+  progress(0, kind === 'photo' ? 'プリント中…' : '動画をつくってるよ…');
   try {
     const file = kind === 'photo' ? await exportPhoto() : await exportVideo();
     const url = URL.createObjectURL(file);
@@ -923,7 +984,7 @@ async function runExport(kind) {
     const media = $('#resultMedia');
     media.innerHTML = '';
     if (kind === 'photo') {
-      const img = new Image(); img.src = url; img.alt = 'Your photo'; media.appendChild(img);
+      const img = new Image(); img.src = url; img.alt = 'できあがったプリ'; media.appendChild(img);
     } else {
       const vid = document.createElement('video');
       vid.src = url; vid.muted = true; vid.loop = true; vid.autoplay = true; vid.playsInline = true; vid.setAttribute('playsinline', '');
@@ -934,7 +995,7 @@ async function runExport(kind) {
     $('#sheetResult').classList.remove('hidden');
   } catch (err) {
     console.error(err);
-    toast(err.message || 'Export failed');
+    toast(err.message || '書き出しに失敗しました');
     $('#sheetProgress').classList.add('hidden');
     $('#sheetChoose').classList.remove('hidden');
   }
@@ -944,11 +1005,11 @@ async function runExport(kind) {
 function shareNow() {
   const f = S.export?.file;
   if (!f) return;
-  const data = { files: [f], title: 'BOOTH 2K' };
+  const data = { files: [f], title: 'プリ♡2K' };
   if (navigator.canShare && navigator.canShare(data)) {
-    navigator.share(data).catch((e) => { if (e.name !== 'AbortError') { toast('Sharing failed — saving instead'); download(); } });
+    navigator.share(data).catch((e) => { if (e.name !== 'AbortError') { toast('共有できなかったので保存するね'); download(); } });
   } else {
-    toast("This browser can't open the share sheet — saving the file");
+    toast('このブラウザは共有シートが使えないので保存するね');
     download();
   }
 }
@@ -983,16 +1044,23 @@ $('#timerBtn').onclick = (e) => {
   S.timer = !S.timer;
   const b = e.currentTarget;
   b.classList.toggle('on', S.timer); b.setAttribute('aria-pressed', S.timer);
-  $('span', b).textContent = S.timer ? '3s timer' : 'No timer';
+  $('span', b).textContent = S.timer ? 'タイマー3秒' : 'タイマーなし';
+};
+$('#voiceBtn').onclick = (e) => {
+  S.voice = !S.voice;
+  const b = e.currentTarget;
+  b.classList.toggle('on', S.voice); b.setAttribute('aria-pressed', S.voice);
+  $('span', b).textContent = S.voice ? '音声あり' : '音声なし';
+  if (!S.voice) window.speechSynthesis?.cancel();
 };
 $$('.mode-switch button').forEach((b) => b.addEventListener('click', () => {
   S.mode = b.dataset.mode;
   $$('.mode-switch button').forEach((x) => x.classList.toggle('on', x === b));
   $('#shutterBtn').classList.toggle('live', S.mode === 'live');
-  $('#shutterBtn').setAttribute('aria-label', S.mode === 'live' ? 'Record 3 second clip' : 'Take photo');
+  $('#shutterBtn').setAttribute('aria-label', { photo: '撮影する', grid4: '4コマ撮影する', live: '3秒の動くプリを撮る' }[S.mode]);
 }));
 $('#retakeBtn').onclick = () => {
-  if (S.history.length && !confirm('Start over? This photo and its decorations will be cleared.')) return;
+  if (S.history.length && !confirm('撮り直す？ このプリとデコは消えちゃうよ。')) return;
   goCamera();
 };
 $('#undoBtn').onclick = undo;
@@ -1025,4 +1093,4 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
 }
 
 // Hook for automated testing in a browser without a camera.
-window.__booth = { S, setBase, toStill, W, H };
+window.__booth = { S, setBase, toStill, gridSheet, W, H };

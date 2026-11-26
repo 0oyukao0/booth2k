@@ -1,39 +1,40 @@
 <!doctype html>
-<html lang="en">
+<html lang="ja">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="BOOTH 2K">
-  <meta name="theme-color" content="#e6dcff">
+  <meta name="apple-mobile-web-app-title" content="プリ♡2K">
+  <meta name="theme-color" content="#ffd9ef">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/icon-180.png">
-  <title>BOOTH 2K</title>
+  <title>プリ♡2K</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <div id="bg" aria-hidden="true"><div class="grid"></div></div>
 
-  <!-- ============ SPLASH ============ -->
+  <!-- ============ スプラッシュ ============ -->
   <section id="splash" class="screen active">
     <div class="splash-card glass">
-      <div class="logo chrome-text">BOOTH<span class="logo-star">✦</span>2K</div>
-      <p class="tagline">the y2k photo booth · snap · glam · airdrop</p>
-      <button id="startBtn" class="gel pink big"><i class="ic ic-camera"></i>Start the booth</button>
-      <button id="uploadStartBtn" class="linkish">or decorate a photo from your library</button>
-      <div class="loader" aria-hidden="true"><div class="loader-bar"><i></i></div><span>loading cuteness… 99%</span></div>
+      <div class="logo chrome-text">プリ<span class="logo-heart">♡</span>2K</div>
+      <p class="tagline">平成プリクラ風フォトブース<br>撮る・盛る・らくがき・AirDrop</p>
+      <button id="startBtn" class="gel pink big"><i class="ic ic-camera"></i>プリを撮る♡</button>
+      <button id="uploadStartBtn" class="linkish">アルバムの写真でらくがきする</button>
+      <div class="loader" aria-hidden="true"><div class="loader-bar"><i></i></div><span>かわいさ ロード中… 99%</span></div>
     </div>
   </section>
 
-  <!-- ============ CAMERA ============ -->
+  <!-- ============ 撮影 ============ -->
   <section id="camera" class="screen">
     <header class="topbar">
-      <div class="logo small chrome-text">BOOTH<span class="logo-star">✦</span>2K</div>
+      <div class="logo small chrome-text">プリ<span class="logo-heart">♡</span>2K</div>
       <div class="spacer"></div>
-      <button id="timerBtn" class="chip on" aria-pressed="true"><i class="ic ic-stopwatch"></i><span>3s timer</span></button>
+      <button id="voiceBtn" class="chip on" aria-pressed="true"><span>音声あり</span></button>
+      <button id="timerBtn" class="chip on" aria-pressed="true"><i class="ic ic-stopwatch"></i><span>タイマー3秒</span></button>
     </header>
 
     <div class="vf-wrap">
@@ -41,40 +42,42 @@
         <video id="camVideo" playsinline muted autoplay></video>
         <div class="vf-corners" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
         <div id="recBadge" class="rec-badge hidden"><b></b>REC</div>
+        <div id="shotBadge" class="rec-badge hidden"></div>
         <div id="countdown" class="countdown" aria-live="assertive"></div>
         <div id="flash" class="flash"></div>
         <div id="camError" class="cam-error hidden">
-          <p id="camErrorText">Camera isn't available.</p>
-          <button class="gel silver" data-action="upload"><i class="ic ic-gallery"></i>Use a photo instead</button>
+          <p id="camErrorText">カメラが使えません。</p>
+          <button class="gel silver" data-action="upload"><i class="ic ic-gallery"></i>写真を選ぶ</button>
         </div>
       </div>
     </div>
 
     <div class="cam-controls">
       <div class="mode-switch" role="tablist">
-        <button data-mode="photo" class="on" role="tab">PHOTO</button>
-        <button data-mode="live" role="tab">LIVE 3s</button>
+        <button data-mode="photo" class="on" role="tab">1枚</button>
+        <button data-mode="grid4" role="tab">4コマ</button>
+        <button data-mode="live" role="tab">動くプリ</button>
       </div>
       <div class="shutter-row">
-        <button class="round-btn" data-action="upload" aria-label="Choose a photo"><i class="ic ic-gallery"></i></button>
-        <button id="shutterBtn" class="shutter" aria-label="Take photo">
+        <button class="round-btn" data-action="upload" aria-label="写真を選ぶ"><i class="ic ic-gallery"></i></button>
+        <button id="shutterBtn" class="shutter" aria-label="撮影する">
           <svg viewBox="0 0 100 100" aria-hidden="true"><circle class="ring" cx="50" cy="50" r="46"/></svg>
           <span></span>
         </button>
-        <button id="flipBtn" class="round-btn" aria-label="Flip camera"><i class="ic ic-camera-rotate"></i></button>
+        <button id="flipBtn" class="round-btn" aria-label="カメラを切り替え"><i class="ic ic-camera-rotate"></i></button>
       </div>
     </div>
     <input type="file" id="fileInput" accept="image/*" hidden>
   </section>
 
-  <!-- ============ EDITOR ============ -->
+  <!-- ============ らくがき ============ -->
   <section id="editor" class="screen">
     <header class="topbar">
-      <button id="retakeBtn" class="gel silver sm"><i class="ic ic-arrow-left"></i>Retake</button>
+      <button id="retakeBtn" class="gel silver sm"><i class="ic ic-arrow-left"></i>撮り直す</button>
       <div class="spacer"></div>
-      <button id="undoBtn" class="gel silver sm icon-only" aria-label="Undo"><i class="ic ic-undo-left"></i></button>
-      <button id="redoBtn" class="gel silver sm icon-only" aria-label="Redo"><i class="ic ic-undo-right"></i></button>
-      <button id="shareBtn" class="gel pink sm"><i class="ic ic-share"></i>Share</button>
+      <button id="undoBtn" class="gel silver sm icon-only" aria-label="元に戻す"><i class="ic ic-undo-left"></i></button>
+      <button id="redoBtn" class="gel silver sm icon-only" aria-label="やり直す"><i class="ic ic-undo-right"></i></button>
+      <button id="shareBtn" class="gel pink sm"><i class="ic ic-share"></i>できた！</button>
     </header>
 
     <div class="editor-body">
@@ -83,110 +86,111 @@
         <div id="selBar" class="sel-bar glass hidden">
           <div class="anim-row" id="animRow"></div>
           <div class="sel-actions">
-            <button class="mini" data-sel="dup" aria-label="Duplicate"><i class="ic ic-copy"></i></button>
-            <button class="mini" data-sel="front" aria-label="Bring to front"><i class="ic ic-layers"></i></button>
-            <button class="mini danger" data-sel="del" aria-label="Delete"><i class="ic ic-trash-bin-trash"></i></button>
+            <button class="mini" data-sel="dup" aria-label="複製"><i class="ic ic-copy"></i></button>
+            <button class="mini" data-sel="front" aria-label="いちばん前へ"><i class="ic ic-layers"></i></button>
+            <button class="mini danger" data-sel="del" aria-label="削除"><i class="ic ic-trash-bin-trash"></i></button>
           </div>
         </div>
-        <div id="pencilHint" class="pencil-hint hidden">✎ Apple Pencil draws · fingers move stickers</div>
+        <div id="pencilHint" class="pencil-hint hidden">✎ Apple Pencilで描く・指でスタンプを動かす</div>
       </div>
 
       <div class="panel glass">
         <nav class="tabs" role="tablist">
-          <button data-tab="filters" class="on"><i class="ic ic-magic-stick-3"></i><span>Filters</span></button>
-          <button data-tab="stickers"><i class="ic ic-sticker-smile-circle"></i><span>Stickers</span></button>
-          <button data-tab="draw"><i class="ic ic-pen"></i><span>Draw</span></button>
-          <button data-tab="text"><i class="ic ic-text"></i><span>Text</span></button>
-          <button data-tab="frames"><i class="ic ic-window-frame"></i><span>Frames</span></button>
+          <button data-tab="filters" class="on"><i class="ic ic-magic-stick-3"></i><span>盛り</span></button>
+          <button data-tab="stickers"><i class="ic ic-sticker-smile-circle"></i><span>スタンプ</span></button>
+          <button data-tab="draw"><i class="ic ic-pen"></i><span>らくがき</span></button>
+          <button data-tab="text"><i class="ic ic-text"></i><span>もじ</span></button>
+          <button data-tab="frames"><i class="ic ic-window-frame"></i><span>フレーム</span></button>
         </nav>
 
         <div class="panes">
-          <!-- Filters -->
+          <!-- 盛り -->
           <div class="pane on" data-pane="filters">
             <div class="scroller" id="filterChips"></div>
             <div class="sliders">
-              <label>Brightness<input type="range" data-adj="bright" min="-0.3" max="0.3" step="0.01" value="0"></label>
-              <label>Contrast<input type="range" data-adj="contrast" min="0.5" max="1.6" step="0.01" value="1"></label>
-              <label>Saturation<input type="range" data-adj="sat" min="0" max="2" step="0.01" value="1"></label>
-              <label>Warmth<input type="range" data-adj="warmth" min="-1" max="1" step="0.01" value="0"></label>
-              <label>Grain<input type="range" data-adj="grain" min="0" max="0.3" step="0.01" value="0"></label>
+              <label>明るさ<input type="range" data-adj="bright" min="-0.3" max="0.3" step="0.01" value="0"></label>
+              <label>コントラスト<input type="range" data-adj="contrast" min="0.5" max="1.6" step="0.01" value="1"></label>
+              <label>あざやかさ<input type="range" data-adj="sat" min="0" max="2" step="0.01" value="1"></label>
+              <label>あたたかさ<input type="range" data-adj="warmth" min="-1" max="1" step="0.01" value="0"></label>
+              <label>ざらざら<input type="range" data-adj="grain" min="0" max="0.3" step="0.01" value="0"></label>
             </div>
-            <button id="resetAdj" class="linkish">Reset adjustments</button>
+            <button id="resetAdj" class="linkish">調整をリセット</button>
           </div>
 
-          <!-- Stickers -->
+          <!-- スタンプ -->
           <div class="pane" data-pane="stickers">
-            <h4>Y2K</h4>
+            <h4>デコ</h4>
             <div class="sticker-grid" id="artGrid"></div>
-            <h4>Words</h4>
+            <h4>ことば</h4>
             <div class="scroller" id="wordChips"></div>
-            <h4>Emoji</h4>
+            <h4>絵文字</h4>
             <div class="sticker-grid emoji" id="emojiGrid"></div>
           </div>
 
-          <!-- Draw -->
+          <!-- らくがき -->
           <div class="pane" data-pane="draw">
             <div class="pen-row" id="penRow"></div>
             <div class="color-row" id="colorRow"></div>
             <div class="sliders two">
-              <label>Size <output id="sizeOut">10</output><input type="range" id="sizeIn" min="2" max="120" step="1" value="10"></label>
-              <label>Opacity <output id="opOut">100%</output><input type="range" id="opIn" min="0.1" max="1" step="0.05" value="1"></label>
+              <label>太さ <output id="sizeOut">10</output><input type="range" id="sizeIn" min="2" max="120" step="1" value="10"></label>
+              <label>濃さ <output id="opOut">100%</output><input type="range" id="opIn" min="0.1" max="1" step="0.05" value="1"></label>
             </div>
             <div class="draw-opts">
-              <label class="toggle"><input type="checkbox" id="pencilOnly"><span></span>Apple Pencil only</label>
-              <button id="clearDraw" class="linkish"><i class="ic ic-trash-bin-trash"></i>Clear drawing</button>
+              <label class="toggle"><input type="checkbox" id="pencilOnly"><span></span>Apple Pencilだけで描く</label>
+              <button id="clearDraw" class="linkish"><i class="ic ic-trash-bin-trash"></i>らくがきを全部消す</button>
             </div>
           </div>
 
-          <!-- Text -->
+          <!-- もじ -->
           <div class="pane" data-pane="text">
-            <textarea id="textIn" rows="2" maxlength="60" placeholder="type something cute…">bestie ♡</textarea>
+            <textarea id="textIn" rows="2" maxlength="60" placeholder="ひとこと書いてね♡">ずっ友だょ♡</textarea>
             <div class="style-row" id="textStyles">
-              <button data-style="chrome" class="on">Chrome</button>
-              <button data-style="bubble">Bubble</button>
-              <button data-style="neon">Neon</button>
-              <button data-style="lcd">LCD</button>
+              <button data-style="fuchi" class="on">ふち文字</button>
+              <button data-style="bubble">ぷっくり</button>
+              <button data-style="chrome">クローム</button>
+              <button data-style="neon">ネオン</button>
+              <button data-style="lcd">デジタル</button>
             </div>
             <div class="color-row" id="textColorRow"></div>
-            <button id="addText" class="gel pink"><i class="ic ic-text"></i>Add text</button>
+            <button id="addText" class="gel pink"><i class="ic ic-text"></i>文字を入れる</button>
           </div>
 
-          <!-- Frames -->
+          <!-- フレーム -->
           <div class="pane" data-pane="frames">
             <div class="scroller" id="frameChips"></div>
-            <label class="field">Caption<input type="text" id="captionIn" maxlength="28" value="✦ BOOTH 2K ✦"></label>
-            <label class="toggle"><input type="checkbox" id="dateToggle"><span></span>Digicam date stamp</label>
+            <label class="field">フレームの文字<input type="text" id="captionIn" maxlength="28" value="♡ なかよし ♡"></label>
+            <label class="toggle"><input type="checkbox" id="dateToggle"><span></span>デジカメ風の日付を入れる</label>
           </div>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- ============ SHARE SHEET ============ -->
+  <!-- ============ 共有 ============ -->
   <div id="shareSheet" class="sheet hidden" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
     <div class="sheet-card glass">
-      <button class="sheet-close" id="sheetClose" aria-label="Close"><i class="ic ic-close-circle"></i></button>
-      <h3 id="sheetTitle" class="chrome-text">Ready to send ✦</h3>
+      <button class="sheet-close" id="sheetClose" aria-label="閉じる"><i class="ic ic-close-circle"></i></button>
+      <h3 id="sheetTitle" class="chrome-text">できあがり♡</h3>
       <div class="choose" id="sheetChoose">
         <button class="choice" data-export="photo">
-          <i class="ic ic-gallery"></i><b>Photo</b><small>JPG · stills stay sharp</small>
+          <i class="ic ic-gallery"></i><b>写真</b><small>JPG・くっきりきれい</small>
         </button>
         <button class="choice" data-export="video">
-          <i class="ic ic-video-frame"></i><b id="videoChoiceLabel">Animated clip</b><small>MP4 · 3s with moving stickers</small>
+          <i class="ic ic-video-frame"></i><b id="videoChoiceLabel">アニメ動画</b><small>MP4・3秒 スタンプが動く</small>
         </button>
       </div>
       <div class="progress hidden" id="sheetProgress">
         <div class="loader-bar"><i id="progFill"></i></div>
-        <span id="progText">rendering…</span>
+        <span id="progText">つくってるよ…</span>
       </div>
       <div class="result hidden" id="sheetResult">
         <div class="result-media" id="resultMedia"></div>
-        <button id="doShare" class="gel pink big"><i class="ic ic-share"></i>AirDrop / Share</button>
+        <button id="doShare" class="gel pink big"><i class="ic ic-share"></i>AirDropで送る</button>
         <div class="result-actions">
-          <button id="doDownload" class="gel silver sm"><i class="ic ic-download"></i>Save file</button>
-          <button id="doAnother" class="gel silver sm"><i class="ic ic-camera"></i>New photo</button>
+          <button id="doDownload" class="gel silver sm"><i class="ic ic-download"></i>保存する</button>
+          <button id="doAnother" class="gel silver sm"><i class="ic ic-camera"></i>もう1回撮る</button>
         </div>
-        <p class="hint">Tip: pick <b>AirDrop</b> in the share sheet, or <b>Save Image / Save Video</b> to keep it in Photos.</p>
+        <p class="hint">共有シートで<b>AirDrop</b>を選んでね。<b>画像を保存</b>／<b>ビデオを保存</b>で写真アプリにも残せるよ。</p>
       </div>
     </div>
   </div>
