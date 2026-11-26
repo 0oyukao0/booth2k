@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="BOOTH 2K">
+  <meta name="theme-color" content="#e6dcff">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <title>BOOTH 2K</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="bg" aria-hidden="true"><div class="grid"></div></div>
+
+  <!-- ============ SPLASH ============ -->
+  <section id="splash" class="screen active">
+    <div class="splash-card glass">
+      <div class="logo chrome-text">BOOTH<span class="logo-star">✦</span>2K</div>
+      <p class="tagline">the y2k photo booth · snap · glam · airdrop</p>
+      <button id="startBtn" class="gel pink big"><i class="ic ic-camera"></i>Start the booth</button>
+      <button id="uploadStartBtn" class="linkish">or decorate a photo from your library</button>
+      <div class="loader" aria-hidden="true"><div class="loader-bar"><i></i></div><span>loading cuteness… 99%</span></div>
+    </div>
+  </section>
+
+  <!-- ============ CAMERA ============ -->
+  <section id="camera" class="screen">
+    <header class="topbar">
+      <div class="logo small chrome-text">BOOTH<span class="logo-star">✦</span>2K</div>
+      <div class="spacer"></div>
+      <button id="timerBtn" class="chip on" aria-pressed="true"><i class="ic ic-stopwatch"></i><span>3s timer</span></button>
+    </header>
+
+    <div class="vf-wrap">
+      <div class="viewfinder" id="viewfinder">
+        <video id="camVideo" playsinline muted autoplay></video>
+        <div class="vf-corners" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+        <div id="recBadge" class="rec-badge hidden"><b></b>REC</div>
+        <div id="countdown" class="countdown" aria-live="assertive"></div>
+        <div id="flash" class="flash"></div>
+        <div id="camError" class="cam-error hidden">
+          <p id="camErrorText">Camera isn't available.</p>
+          <button class="gel silver" data-action="upload"><i class="ic ic-gallery"></i>Use a photo instead</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="cam-controls">
+      <div class="mode-switch" role="tablist">
+        <button data-mode="photo" class="on" role="tab">PHOTO</button>
+        <button data-mode="live" role="tab">LIVE 3s</button>
+      </div>
+      <div class="shutter-row">
+        <button class="round-btn" data-action="upload" aria-label="Choose a photo"><i class="ic ic-gallery"></i></button>
+        <button id="shutterBtn" class="shutter" aria-label="Take photo">
+          <svg viewBox="0 0 100 100" aria-hidden="true"><circle class="ring" cx="50" cy="50" r="46"/></svg>
+          <span></span>
+        </button>
+        <button id="flipBtn" class="round-btn" aria-label="Flip camera"><i class="ic ic-camera-rotate"></i></button>
+      </div>
+    </div>
+    <input type="file" id="fileInput" accept="image/*" hidden>
+  </section>
+
+  <!-- ============ EDITOR ============ -->
+  <section id="editor" class="screen">
+    <header class="topbar">
+      <button id="retakeBtn" class="gel silver sm"><i class="ic ic-arrow-left"></i>Retake</button>
+      <div class="spacer"></div>
+      <button id="undoBtn" class="gel silver sm icon-only" aria-label="Undo"><i class="ic ic-undo-left"></i></button>
+      <button id="redoBtn" class="gel silver sm icon-only" aria-label="Redo"><i class="ic ic-undo-right"></i></button>
+      <button id="shareBtn" class="gel pink sm"><i class="ic ic-share"></i>Share</button>
+    </header>
+
+    <div class="editor-body">
+      <div class="stage" id="stage">
+        <canvas id="display" width="1080" height="1440"></canvas>
+        <div id="selBar" class="sel-bar glass hidden">
+          <div class="anim-row" id="animRow"></div>
+          <div class="sel-actions">
+            <button class="mini" data-sel="dup" aria-label="Duplicate"><i class="ic ic-copy"></i></button>
+            <button class="mini" data-sel="front" aria-label="Bring to front"><i class="ic ic-layers"></i></button>
+            <button class="mini danger" data-sel="del" aria-label="Delete"><i class="ic ic-trash-bin-trash"></i></button>
+          </div>
+        </div>
+        <div id="pencilHint" class="pencil-hint hidden">✎ Apple Pencil draws · fingers move stickers</div>
+      </div>
+
+      <div class="panel glass">
+        <nav class="tabs" role="tablist">
+          <button data-tab="filters" class="on"><i class="ic ic-magic-stick-3"></i><span>Filters</span></button>
+          <button data-tab="stickers"><i class="ic ic-sticker-smile-circle"></i><span>Stickers</span></button>
+          <button data-tab="draw"><i class="ic ic-pen"></i><span>Draw</span></button>
+          <button data-tab="text"><i class="ic ic-text"></i><span>Text</span></button>
+          <button data-tab="frames"><i class="ic ic-window-frame"></i><span>Frames</span></button>
+        </nav>
+
+        <div class="panes">
+          <!-- Filters -->
+          <div class="pane on" data-pane="filters">
+            <div class="scroller" id="filterChips"></div>
+            <div class="sliders">
+              <label>Brightness<input type="range" data-adj="bright" min="-0.3" max="0.3" step="0.01" value="0"></label>
+              <label>Contrast<input type="range" data-adj="contrast" min="0.5" max="1.6" step="0.01" value="1"></label>
+              <label>Saturation<input type="range" data-adj="sat" min="0" max="2" step="0.01" value="1"></label>
+              <label>Warmth<input type="range" data-adj="warmth" min="-1" max="1" step="0.01" value="0"></label>
+              <label>Grain<input type="range" data-adj="grain" min="0" max="0.3" step="0.01" value="0"></label>
+            </div>
+            <button id="resetAdj" class="linkish">Reset adjustments</button>
+          </div>
+
+          <!-- Stickers -->
+          <div class="pane" data-pane="stickers">
+            <h4>Y2K</h4>
+            <div class="sticker-grid" id="artGrid"></div>
+            <h4>Words</h4>
+            <div class="scroller" id="wordChips"></div>
+            <h4>Emoji</h4>
+            <div class="sticker-grid emoji" id="emojiGrid"></div>
+          </div>
+
+          <!-- Draw -->
+          <div class="pane" data-pane="draw">
+            <div class="pen-row" id="penRow"></div>
+            <div class="color-row" id="colorRow"></div>
+            <div class="sliders two">
+              <label>Size <output id="sizeOut">10</output><input type="range" id="sizeIn" min="2" max="120" step="1" value="10"></label>
+              <label>Opacity <output id="opOut">100%</output><input type="range" id="opIn" min="0.1" max="1" step="0.05" value="1"></label>
+            </div>
+            <div class="draw-opts">
+              <label class="toggle"><input type="checkbox" id="pencilOnly"><span></span>Apple Pencil only</label>
+              <button id="clearDraw" class="linkish"><i class="ic ic-trash-bin-trash"></i>Clear drawing</button>
+            </div>
+          </div>
+
+          <!-- Text -->
+          <div class="pane" data-pane="text">
+            <textarea id="textIn" rows="2" maxlength="60" placeholder="type something cute…">bestie ♡</textarea>
+            <div class="style-row" id="textStyles">
+              <button data-style="chrome" class="on">Chrome</button>
+              <button data-style="bubble">Bubble</button>
+              <button data-style="neon">Neon</button>
+              <button data-style="lcd">LCD</button>
+            </div>
+            <div class="color-row" id="textColorRow"></div>
+            <button id="addText" class="gel pink"><i class="ic ic-text"></i>Add text</button>
+          </div>
+
+          <!-- Frames -->
+          <div class="pane" data-pane="frames">
+            <div class="scroller" id="frameChips"></div>
+            <label class="field">Caption<input type="text" id="captionIn" maxlength="28" value="✦ BOOTH 2K ✦"></label>
+            <label class="toggle"><input type="checkbox" id="dateToggle"><span></span>Digicam date stamp</label>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SHARE SHEET ============ -->
+  <div id="shareSheet" class="sheet hidden" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <div class="sheet-card glass">
+      <button class="sheet-close" id="sheetClose" aria-label="Close"><i class="ic ic-close-circle"></i></button>
+      <h3 id="sheetTitle" class="chrome-text">Ready to send ✦</h3>
+      <div class="choose" id="sheetChoose">
+        <button class="choice" data-export="photo">
+          <i class="ic ic-gallery"></i><b>Photo</b><small>JPG · stills stay sharp</small>
+        </button>
+        <button class="choice" data-export="video">
+          <i class="ic ic-video-frame"></i><b id="videoChoiceLabel">Animated clip</b><small>MP4 · 3s with moving stickers</small>
+        </button>
+      </div>
+      <div class="progress hidden" id="sheetProgress">
+        <div class="loader-bar"><i id="progFill"></i></div>
+        <span id="progText">rendering…</span>
+      </div>
+      <div class="result hidden" id="sheetResult">
+        <div class="result-media" id="resultMedia"></div>
+        <button id="doShare" class="gel pink big"><i class="ic ic-share"></i>AirDrop / Share</button>
+        <div class="result-actions">
+          <button id="doDownload" class="gel silver sm"><i class="ic ic-download"></i>Save file</button>
+          <button id="doAnother" class="gel silver sm"><i class="ic ic-camera"></i>New photo</button>
+        </div>
+        <p class="hint">Tip: pick <b>AirDrop</b> in the share sheet, or <b>Save Image / Save Video</b> to keep it in Photos.</p>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status"></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
