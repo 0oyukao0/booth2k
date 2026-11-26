@@ -20,9 +20,9 @@
   <!-- ============ スプラッシュ ============ -->
   <section id="splash" class="screen active">
     <div class="splash-card glass">
-      <div class="logo chrome-text">プリ<span class="logo-heart">♡</span>2K</div>
+      <div class="logo" data-uw="プリ♡2K" data-uw-ink="#3b1f6e" data-uw-halo="#ffffff" data-uw-halo-width="14" data-uw-grad="#ffe0f3,#ff4fb0">プリ♡2K</div>
       <p class="tagline">平成プリクラ風フォトブース<br>撮る・盛る・らくがき・AirDrop</p>
-      <button id="startBtn" class="gel pink big"><i class="ic ic-camera"></i>プリを撮る♡</button>
+      <button id="startBtn" class="gel pink big"><i class="ic ic-camera"></i><span data-uw="プリをとる♡" data-uw-ink="#9c0c62">プリをとる♡</span></button>
       <button id="uploadStartBtn" class="linkish">アルバムの写真でらくがきする</button>
       <div class="loader" aria-hidden="true"><div class="loader-bar"><i></i></div><span>かわいさ ロード中… 99%</span></div>
     </div>
@@ -31,7 +31,7 @@
   <!-- ============ 撮影 ============ -->
   <section id="camera" class="screen">
     <header class="topbar">
-      <div class="logo small chrome-text">プリ<span class="logo-heart">♡</span>2K</div>
+      <div class="logo small" data-uw="プリ♡2K" data-uw-ink="#3b1f6e" data-uw-halo="#ffffff" data-uw-halo-width="14" data-uw-grad="#ffe0f3,#ff4fb0">プリ♡2K</div>
       <div class="spacer"></div>
       <button id="voiceBtn" class="chip on" aria-pressed="true"><span>音声あり</span></button>
       <button id="timerBtn" class="chip on" aria-pressed="true"><i class="ic ic-stopwatch"></i><span>タイマー3秒</span></button>
@@ -54,9 +54,9 @@
 
     <div class="cam-controls">
       <div class="mode-switch" role="tablist">
-        <button data-mode="photo" class="on" role="tab">1枚</button>
-        <button data-mode="grid4" role="tab">4コマ</button>
-        <button data-mode="live" role="tab">動くプリ</button>
+        <button data-mode="photo" class="on" role="tab"><span data-uw="1まい">1まい</span></button>
+        <button data-mode="grid4" role="tab"><span data-uw="4コマ">4コマ</span></button>
+        <button data-mode="live" role="tab"><span data-uw="うごくプリ">うごくプリ</span></button>
       </div>
       <div class="shutter-row">
         <button class="round-btn" data-action="upload" aria-label="写真を選ぶ"><i class="ic ic-gallery"></i></button>
@@ -73,11 +73,11 @@
   <!-- ============ らくがき ============ -->
   <section id="editor" class="screen">
     <header class="topbar">
-      <button id="retakeBtn" class="gel silver sm"><i class="ic ic-arrow-left"></i>撮り直す</button>
+      <button id="retakeBtn" class="gel silver sm"><i class="ic ic-arrow-left"></i><span data-uw="とりなおす">とりなおす</span></button>
       <div class="spacer"></div>
       <button id="undoBtn" class="gel silver sm icon-only" aria-label="元に戻す"><i class="ic ic-undo-left"></i></button>
       <button id="redoBtn" class="gel silver sm icon-only" aria-label="やり直す"><i class="ic ic-undo-right"></i></button>
-      <button id="shareBtn" class="gel pink sm"><i class="ic ic-share"></i>できた！</button>
+      <button id="shareBtn" class="gel pink sm"><i class="ic ic-share"></i><span data-uw="できた!" data-uw-ink="#9c0c62">できた!</span></button>
     </header>
 
     <div class="editor-body">
@@ -96,11 +96,11 @@
 
       <div class="panel glass">
         <nav class="tabs" role="tablist">
-          <button data-tab="filters" class="on"><i class="ic ic-magic-stick-3"></i><span>盛り</span></button>
-          <button data-tab="stickers"><i class="ic ic-sticker-smile-circle"></i><span>スタンプ</span></button>
-          <button data-tab="draw"><i class="ic ic-pen"></i><span>らくがき</span></button>
-          <button data-tab="text"><i class="ic ic-text"></i><span>もじ</span></button>
-          <button data-tab="frames"><i class="ic ic-window-frame"></i><span>フレーム</span></button>
+          <button data-tab="filters" class="on"><i class="ic ic-magic-stick-3"></i><span data-uw="もり">もり</span></button>
+          <button data-tab="stickers"><i class="ic ic-sticker-smile-circle"></i><span data-uw="スタンプ">スタンプ</span></button>
+          <button data-tab="draw"><i class="ic ic-pen"></i><span data-uw="らくがき">らくがき</span></button>
+          <button data-tab="text"><i class="ic ic-text"></i><span data-uw="もじ">もじ</span></button>
+          <button data-tab="frames"><i class="ic ic-window-frame"></i><span data-uw="フレーム">フレーム</span></button>
         </nav>
 
         <div class="panes">
@@ -119,11 +119,11 @@
 
           <!-- スタンプ -->
           <div class="pane" data-pane="stickers">
-            <h4>デコ</h4>
+            <h4><span data-uw="デコ">デコ</span></h4>
             <div class="sticker-grid" id="artGrid"></div>
-            <h4>ことば</h4>
+            <h4><span data-uw="ことば">ことば</span></h4>
             <div class="scroller" id="wordChips"></div>
-            <h4>絵文字</h4>
+            <h4><span data-uw="えもじ">えもじ</span></h4>
             <div class="sticker-grid emoji" id="emojiGrid"></div>
           </div>
 
@@ -143,6 +143,11 @@
 
           <!-- もじ -->
           <div class="pane" data-pane="text">
+            <h4>うさみみ文字 ・ 加工をえらんでタップ</h4>
+            <div class="style-row" id="uwEffects"></div>
+            <div class="scroller" id="uwWords"></div>
+            <div class="color-row" id="textColorRow"></div>
+            <h4>じゆうに入力（丸ゴシック）</h4>
             <textarea id="textIn" rows="2" maxlength="60" placeholder="ひとこと書いてね♡">ずっ友だょ♡</textarea>
             <div class="style-row" id="textStyles">
               <button data-style="fuchi" class="on">ふち文字</button>
@@ -151,14 +156,15 @@
               <button data-style="neon">ネオン</button>
               <button data-style="lcd">デジタル</button>
             </div>
-            <div class="color-row" id="textColorRow"></div>
             <button id="addText" class="gel pink"><i class="ic ic-text"></i>文字を入れる</button>
           </div>
 
           <!-- フレーム -->
           <div class="pane" data-pane="frames">
             <div class="scroller" id="frameChips"></div>
-            <label class="field">フレームの文字<input type="text" id="captionIn" maxlength="28" value="♡ なかよし ♡"></label>
+            <h4>フレームの文字</h4>
+            <div class="scroller" id="captionChips"></div>
+            <label class="field">じゆうに入力<input type="text" id="captionIn" maxlength="28" value="なかよし♡"></label>
             <label class="toggle"><input type="checkbox" id="dateToggle"><span></span>デジカメ風の日付を入れる</label>
           </div>
         </div>
@@ -170,13 +176,13 @@
   <div id="shareSheet" class="sheet hidden" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
     <div class="sheet-card glass">
       <button class="sheet-close" id="sheetClose" aria-label="閉じる"><i class="ic ic-close-circle"></i></button>
-      <h3 id="sheetTitle" class="chrome-text">できあがり♡</h3>
+      <h3 id="sheetTitle"><span data-uw="できあがり♡" data-uw-ink="#3b1f6e" data-uw-halo="#ffffff" data-uw-halo-width="12" data-uw-grad="#ffe0f3,#ff4fb0">できあがり♡</span></h3>
       <div class="choose" id="sheetChoose">
         <button class="choice" data-export="photo">
-          <i class="ic ic-gallery"></i><b>写真</b><small>JPG・くっきりきれい</small>
+          <i class="ic ic-gallery"></i><b data-uw="しゃしん">しゃしん</b><small>JPG・くっきりきれい</small>
         </button>
         <button class="choice" data-export="video">
-          <i class="ic ic-video-frame"></i><b id="videoChoiceLabel">アニメ動画</b><small>MP4・3秒 スタンプが動く</small>
+          <i class="ic ic-video-frame"></i><b data-uw="どうが">どうが</b><small id="videoChoiceSub">MP4・3秒 スタンプが動く</small>
         </button>
       </div>
       <div class="progress hidden" id="sheetProgress">
@@ -185,7 +191,7 @@
       </div>
       <div class="result hidden" id="sheetResult">
         <div class="result-media" id="resultMedia"></div>
-        <button id="doShare" class="gel pink big"><i class="ic ic-share"></i>AirDropで送る</button>
+        <button id="doShare" class="gel pink big"><i class="ic ic-share"></i><span data-uw="AirDropでおくる" data-uw-ink="#9c0c62">AirDropでおくる</span></button>
         <div class="result-actions">
           <button id="doDownload" class="gel silver sm"><i class="ic ic-download"></i>保存する</button>
           <button id="doAnother" class="gel silver sm"><i class="ic ic-camera"></i>もう1回撮る</button>

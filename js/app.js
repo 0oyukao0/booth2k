@@ -2,8 +2,9 @@ import { FilterRenderer, FILTERS, ANIMATED_FILTERS, DEFAULT_ADJUST } from './fil
 import { PENS, ANIMATED_PENS, newStroke, addPoint, renderStroke, renderStrokes, drawPenPreview } from './pens.js';
 import {
   ART, EMOJI, WORDS, ANIMS, FRAMES, makeSticker, drawSticker, drawFrame,
-  drawDateStamp, dateString, rrect,
+  drawDateStamp, dateString, rrect, CAPTION_PRESETS,
 } from './decor.js';
+import { applyUI, EFFECTS, drawWord, measureWord, wordSVG, hasWord } from './lettering.js';
 
 const W = 1080, H = 1440;           // design / photo export size (3:4)
 const VW = 720, VH = 960;           // video export size
@@ -26,7 +27,7 @@ const S = {
   filter: 0,
   adjust: { ...DEFAULT_ADJUST },
   frame: 'none',
-  caption: '♡ なかよし ♡',
+  caption: 'なかよし♡',
   dateStamp: false,
   stickers: [],
   selected: null,
@@ -40,6 +41,7 @@ const S = {
   recent: [],
   textStyle: 'fuchi',
   textColor: '#ff3eb5',
+  uwEffect: 'balloon',
   tab: 'filters',
   history: [],
   future: [],
@@ -139,7 +141,8 @@ function say(text) {
 }
 
 function popText(el, text, phrase = false) {
-  el.textContent = text;
+  if (hasWord(String(text))) el.innerHTML = wordSVG(String(text), { ink: '#ff3eb5', halo: '#ffffff', haloWidth: 16 });
+  else el.textContent = text;
   el.classList.toggle('phrase', phrase);
   el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
 }
@@ -282,7 +285,7 @@ async function setBase(base) {
   stopCamera();
   show('editor');
   buildFilterThumbs();
-  $('#videoChoiceLabel').textContent = base.video ? '動くプリ' : 'アニメ動画';
+  $('#videoChoiceSub').textContent = base.video ? 'MP4・3秒の動くプリ' : 'MP4・3秒 スタンプが動く';
   updateUndo();
 }
 
@@ -766,14 +769,14 @@ function buildStickerPanels() {
   for (const w of WORDS) {
     const b = document.createElement('button');
     b.className = 'word-chip';
-    const st = makeSticker('text', { ...w, color: '#ff3eb5' }, 0, 0, dctx);
+    const st = makeSticker('uword', { ...w }, 0, 0, dctx);
     const k = 46 / st.h;
     const c = mk(Math.ceil(st.w * k * 2), 92);
     c.style.width = `${c.width / 2}px`;
     st.x = c.width / 2; st.y = c.height / 2; st.s = k * 2;
     drawSticker(c.getContext('2d'), st, 0, false);
     b.appendChild(c);
-    b.onclick = () => addSticker('text', { ...w, color: S.textColor });
+    b.onclick = () => addSticker('uword', { ...w });
     words.appendChild(b);
   }
   const em = $('#emojiGrid');
@@ -855,7 +858,65 @@ function buildColorRow(el, get, set) {
 }
 function buildAllColorRows() {
   buildColorRow($('#colorRow'), () => S.color, (c) => { S.color = c; refreshPenPreviews(); });
-  buildColorRow($('#textColorRow'), () => S.textColor, (c) => { S.textColor = c; });
+  buildColorRow($('#textColorRow'), () => S.textColor, (c) => {
+    S.textColor = c;
+    const st = S.selected;
+    if (st && (st.kind === 'uword' || st.kind === 'text')) { pushHistory(); st.color = c; dirty = true; }
+    buildUwWords();
+  });
+}
+
+/* ================= UI: うさみみ文字 ================= */
+function buildUwEffects() {
+  const row = $('#uwEffects');
+  row.innerHTML = '';
+  for (const e of EFFECTS) {
+    const b = document.createElement('button');
+    b.textContent = e.name;
+    b.classList.toggle('on', e.id === S.uwEffect);
+    b.onclick = () => {
+      S.uwEffect = e.id;
+      $$('#uwEffects button').forEach((x) => x.classList.toggle('on', x === b));
+      const st = S.selected;
+      if (st?.kind === 'uword') { pushHistory(); st.style = e.id; dirty = true; }
+      buildUwWords();
+    };
+    row.appendChild(b);
+  }
+}
+function buildUwWords() {
+  const wrap = $('#uwWords');
+  wrap.innerHTML = '';
+  for (const w of WORDS) {
+    const b = document.createElement('button');
+    b.className = 'uw-chip';
+    b.setAttribute('aria-label', w.text);
+    const m = measureWord(w.text, 120);
+    const c = mk(Math.ceil(m.w), Math.ceil(m.h));
+    c.style.width = `${(c.width * 52) / c.height}px`;
+    const x = c.getContext('2d');
+    x.translate(c.width / 2, c.height / 2);
+    drawWord(x, w.text, S.uwEffect, S.textColor, 120);
+    b.appendChild(c);
+    b.onclick = () => addSticker('uword', { text: w.text, style: S.uwEffect, color: S.textColor });
+    wrap.appendChild(b);
+  }
+}
+function buildCaptionChips() {
+  const wrap = $('#captionChips');
+  wrap.innerHTML = '';
+  for (const t of CAPTION_PRESETS) {
+    const b = document.createElement('button');
+    b.className = 'cap-chip' + (t === S.caption ? ' on' : '');
+    b.dataset.cap = t;
+    b.innerHTML = `<span class="uw">${wordSVG(t, { ink: '#3b1f6e' })}</span><span class="sr">${t}</span>`;
+    b.onclick = () => {
+      S.caption = t; $('#captionIn').value = t; dirty = true;
+      $$('.cap-chip').forEach((x) => x.classList.toggle('on', x === b));
+      buildFrameChips();
+    };
+    wrap.appendChild(b);
+  }
 }
 
 /* ================= UI: text ================= */
@@ -895,7 +956,10 @@ function buildFrameChips() {
     wrap.appendChild(b);
   }
 }
-$('#captionIn').addEventListener('input', (e) => { S.caption = e.target.value; dirty = true; });
+$('#captionIn').addEventListener('input', (e) => {
+  S.caption = e.target.value; dirty = true;
+  $$('.cap-chip').forEach((x) => x.classList.toggle('on', x.dataset.cap === S.caption));
+});
 $('#captionIn').addEventListener('change', buildFrameChips);
 $('#dateToggle').addEventListener('change', (e) => { S.dateStamp = e.target.checked; dirty = true; });
 
@@ -1079,6 +1143,10 @@ document.addEventListener('visibilitychange', () => {
 new ResizeObserver(fitCanvas).observe($('#stage'));
 
 // init
+applyUI();
+buildUwEffects();
+buildUwWords();
+buildCaptionChips();
 buildFilterChips();
 buildStickerPanels();
 buildPens();

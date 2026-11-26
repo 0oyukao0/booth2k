@@ -1,4 +1,5 @@
 import { heartPath } from './pens.js';
+import { drawWord, measureWord, hasWord, layout } from './lettering.js';
 
 // Stickers, text, frames and the digicam date stamp — all drawn as vectors
 // so they stay crisp at export size and can animate in video.
@@ -9,18 +10,23 @@ const MONO = 'ui-monospace, Menlo, "Courier New", monospace';
 
 export const ART = ['nekomimi', 'usamimi', 'crown', 'halo', 'heart', 'sparkle', 'bow', 'star', 'butterfly', 'phone', 'cd', 'error', 'loading', 'cursor', 'smiley', 'alien'];
 export const EMOJI = ['💖', '✨', '🦋', '🌸', '⭐️', '💿', '📀', '💾', '📟', '📼', '🎀', '🍒', '👽', '🛼', '💅', '🌈', '🔮', '🪩', '👑', '💋', '🧚', '🍓', '😎', '🫶'];
+// ことばスタンプ: pre-outlined 「うさみみ」 words + effect from suzukimemo.com/post-10548
 export const WORDS = [
-  { text: 'ずっ友だょ♡', style: 'fuchi' },
-  { text: 'なかよし', style: 'bubble' },
-  { text: 'LOVE♡', style: 'chrome' },
-  { text: '最強', style: 'neon' },
-  { text: 'ぁりがとぉ', style: 'fuchi' },
-  { text: 'プリ撮ったょ', style: 'bubble' },
-  { text: '超かわ', style: 'neon' },
-  { text: '放課後', style: 'lcd' },
-  { text: '2人の思ぃ出', style: 'fuchi' },
-  { text: 'ハピバ♪', style: 'bubble' },
+  { text: 'ずっともだょ♡', style: 'balloon', color: '#ff5fa8' },
+  { text: 'なかよし', style: 'fukuro', color: '#ff3eb5' },
+  { text: 'LOVE♡', style: 'stack', color: '#ff3eb5' },
+  { text: 'さいきょう', style: 'kuro', color: '#ffe03d' },
+  { text: 'ぁりがとぉ', style: 'pastel', color: '#a774ff' },
+  { text: 'プリとったょ', style: 'colorful', color: '#ff3eb5' },
+  { text: 'ちょ～かわ', style: 'balloon', color: '#3fb6ff' },
+  { text: 'ほうかご', style: 'kuro', color: '#7dff6a' },
+  { text: 'ふたりのおもいで', style: 'pastel', color: '#ff5fa8' },
+  { text: 'ハピバ♪', style: 'colorful', color: '#ff3eb5' },
+  { text: 'おそろい', style: 'fukuro', color: '#3fb6ff' },
+  { text: 'らぶらぶ', style: 'stack', color: '#ff5fa8' },
 ];
+export const CAPTION_PRESETS = ['なかよし♡', 'ずっともだょ♡', '♡LOVE♡', 'おそろい♡', 'ハピバ♪', 'プリ♡2K'];
+const UPX = 130; // usamimi stamp size, px per em at scale 1
 export const ANIMS = [
   { id: 'none', name: '止める' },
   { id: 'bob', name: 'ふわふわ' },
@@ -75,6 +81,11 @@ export function makeSticker(kind, payload, x, y, measureCtx) {
     st.anim = ART_ANIM[payload] || 'bob';
   } else if (kind === 'emoji') {
     st.char = payload; st.w = 210; st.h = 210; st.anim = 'bob';
+  } else if (kind === 'uword') {
+    Object.assign(st, payload); // {text, style, color}
+    const m = measureWord(st.text, UPX);
+    st.w = m.w; st.h = m.h;
+    st.anim = 'none';
   } else if (kind === 'text') {
     Object.assign(st, payload); // {text, style, color}
     measureText(st, measureCtx);
@@ -122,7 +133,8 @@ export function drawSticker(ctx, st, t, animate) {
     ctx.font = `180px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(st.char, 0, 8);
-  } else if (st.kind === 'text') drawText(ctx, st);
+  } else if (st.kind === 'uword') drawWord(ctx, st.text, st.style, st.color, UPX);
+  else if (st.kind === 'text') drawText(ctx, st);
   ctx.restore();
 }
 
@@ -647,6 +659,14 @@ function cornerSparkles(ctx, W, H, t, animate, color) {
 
 function drawCaption(ctx, text, x, y, kind) {
   if (!text) return;
+  if (hasWord(text)) { // usamimi lettering for preset captions
+    const L = layout(text);
+    const px = Math.min(118, (900 / (L.w + 32)) * 100);
+    const style = { chrome: 'kuro', holo: 'pastel' }[kind] || 'fukuro';
+    const color = { chrome: '#c9d3e3', holo: '#a774ff' }[kind] || '#ff3eb5';
+    ctx.save(); ctx.translate(x, y); drawWord(ctx, text, style, color, px); ctx.restore();
+    return;
+  }
   ctx.save();
   ctx.font = `900 76px ${ROUNDED}`;
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';

@@ -399,3 +399,30 @@ textarea:focus, .field input:focus { box-shadow: 0 0 0 3px rgba(180, 140, 255, 0
 @media (min-width: 700px) and (max-aspect-ratio: 1/1) {
   .panel { height: 320px; }
 }
+
+/* ---------- 「うさみみ」lettering (pre-outlined words, see js/lettering.js) ---------- */
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.uw { display: inline-flex; align-items: center; line-height: 1; }
+.uw svg { display: block; height: 1.35em; width: auto; overflow: visible; }
+.logo.uw svg { height: 1.12em; }
+.logo.small.uw svg { height: 34px; }
+.logo.uw { filter: drop-shadow(0 6px 10px rgba(255, 62, 181, 0.3)); }
+.tabs .uw svg { height: 19px; }
+.tabs button.on { --uw-fill: #ffe0f2; }
+.mode-switch .uw svg { height: 21px; }
+.mode-switch button.on { --uw-fill: #ff3eb5; }
+.gel .uw svg { height: 1.5em; }
+.gel.big .uw svg { height: 1.6em; }
+.pane h4 .uw svg { height: 18px; }
+.pane h4:has(.uw) { margin-bottom: 4px; }
+.choice b.uw svg { height: 26px; }
+#sheetTitle .uw svg { height: 46px; }
+.countdown .uw { width: 82%; justify-content: center; }
+.countdown .uw svg { width: 100%; height: auto; max-height: 60vh; }
+.countdown:not(.phrase) .uw { width: 46%; }
+.countdown .uw { filter: drop-shadow(0 0 18px rgba(255, 62, 181, 0.8)); }
+.uw-chip { flex: none; border: 1.5px solid #fff; background: rgba(255, 255, 255, 0.6); border-radius: 14px; padding: 4px 6px; }
+.uw-chip canvas { display: block; height: 52px; }
+.cap-chip { flex: none; border: 1.5px solid #fff; background: rgba(255, 255, 255, 0.6); border-radius: 14px; padding: 6px 10px; }
+.cap-chip.on { box-shadow: 0 0 0 3px rgba(255, 62, 181, 0.45); background: #fff; }
+.cap-chip .uw svg { height: 30px; }
