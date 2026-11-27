@@ -1,6 +1,6 @@
 // Network-first service worker: always tries for the latest version,
 // falls back to the cached copy so the booth still opens with bad Wi-Fi.
-const CACHE = 'puri2k-v4';
+const CACHE = 'puri2k-v5';
 const ASSETS = [
   './', 'index.html', 'styles.css', 'manifest.webmanifest',
   'js/app.js', 'js/filters.js', 'js/pens.js', 'js/decor.js', 'js/lettering.js', 'js/usamimi-words.js',
@@ -8,7 +8,7 @@ const ASSETS = [
   ...['arrow-left', 'camera-rotate', 'camera', 'close-circle', 'copy', 'download', 'gallery', 'layers',
     'magic-stick-3', 'pen', 'share', 'sticker-smile-circle', 'stopwatch', 'text', 'trash-bin-trash',
     'undo-left', 'undo-right', 'video-frame', 'window-frame'].map((n) => `icons/ui/${n}.svg`),
-  ...['hina', 'romaco', 'kuon'].flatMap((v) => ['ready', 'n3', 'n2', 'n1', 'cheese', 'next', 'done', 'done4'].map((k) => `audio/${v}/${k}.mp3`)),
+  ...['ready', 'n3', 'n2', 'n1', 'cheese', 'next', 'done', 'done4'].map((k) => `audio/hina/${k}.mp3`),
 ];
 
 self.addEventListener('install', (e) => {

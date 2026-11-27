@@ -21,7 +21,7 @@ const S = {
   stream: null,
   mode: 'photo',
   timer: true,
-  voiceId: localStorage.getItem('puri2k-voice') || 'hina',
+  voiceOn: localStorage.getItem('puri2k-voice') !== 'off',
   busy: false,
   base: null,         // { still: canvas(1080x1440, mirror baked), video?, mirror, duration }
   filter: 0,
@@ -36,7 +36,7 @@ const S = {
   color: '#ff3eb5',
   sizes: Object.fromEntries(PENS.map((p) => [p.id, p.size])),
   opacity: 1,
-  flow: 0.5,          // stabilizer strength 0..1
+  flow: 0.5,          // stabilizer strength 0..1 (speed-adaptive)
   pencilOnly: false,
   pencilSeen: false,
   recent: [],
@@ -126,12 +126,7 @@ function stopCamera() {
 }
 
 /* ---------- purikura voice (ElevenLabs clips in audio/<voice>/<key>.mp3) ---------- */
-const VOICES = [
-  { id: 'hina', name: 'ヒナ' },
-  { id: 'romaco', name: 'ロマコ' },
-  { id: 'kuon', name: 'クオン' },
-  { id: 'off', name: 'なし' },
-];
+const VOICE = 'hina'; // ElevenLabs "Hina – cute and friendly"
 const CLIPS = ['ready', 'n3', 'n2', 'n1', 'cheese', 'next', 'done', 'done4'];
 let actx = null;
 const clipBuf = new Map();
@@ -146,12 +141,12 @@ function unlockAudio() {
     try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}
   }
   if (actx.state === 'suspended') actx.resume();
-  loadVoice(S.voiceId);
+  loadVoice();
 }
-function loadVoice(id) {
-  if (!actx || id === 'off') return;
+function loadVoice() {
+  if (!actx) return;
   for (const k of CLIPS) {
-    const key = `${id}/${k}`;
+    const key = `${VOICE}/${k}`;
     if (clipBuf.has(key)) continue;
     clipBuf.set(key, null);
     fetch(`audio/${key}.mp3`).then((r) => r.arrayBuffer())
@@ -162,8 +157,8 @@ function loadVoice(id) {
 }
 // Plays a clip; resolves when it ends (immediately if voice is off or not loaded).
 function say(k) {
-  if (S.voiceId === 'off' || !actx) return Promise.resolve();
-  const buf = clipBuf.get(`${S.voiceId}/${k}`);
+  if (!S.voiceOn || !actx) return Promise.resolve();
+  const buf = clipBuf.get(`${VOICE}/${k}`);
   if (!buf) return Promise.resolve();
   try { playing?.stop(); } catch {}
   const src = actx.createBufferSource();
@@ -473,6 +468,17 @@ function loop(now) {
   requestAnimationFrame(loop);
 }
 
+// While drawing, temporarily extend the stroke to the real pen position so the
+// smoothed ink always reaches the pen tip (no visible lag).
+let lastRaw = null; // latest unsmoothed pen position
+function withTip(fn) {
+  const pts = current.points;
+  const last = pts[pts.length - 1];
+  const tip = lastRaw && Math.hypot(lastRaw.x - last.x, lastRaw.y - last.y) > 0.5;
+  if (tip) pts.push({ ...lastRaw });
+  try { fn(); } finally { if (tip) pts.pop(); }
+}
+
 // Layer with every stroke before the trailing ふちどり/ネオン run, cached while drawing.
 const prefixLayer = mk(W, H);
 let prefixFor = null, prefixK = -1;
@@ -488,10 +494,10 @@ function syncWork() {
       prefixFor = S.strokes; prefixK = k;
     }
     w.drawImage(prefixLayer, 0, 0);
-    renderList(w, [...S.strokes.slice(k), current], t, true);
+    withTip(() => renderList(w, [...S.strokes.slice(k), current], t, true));
   } else {
     w.drawImage(drawLayer, 0, 0);
-    if (current) renderStroke(w, current, t, true);
+    if (current) withTip(() => renderStroke(w, current, t, true));
   }
   dirty = true;
 }
@@ -618,14 +624,16 @@ function beginStroke(e) {
   syncWork();
 }
 // Stabilizer ("flow"): the ink trails the pen a little, which irons out jitter.
-let lastRaw = null;
 function extendStroke(e) {
   const pts = current.points;
   const last = pts[pts.length - 1];
   const raw = readPoint(e, last);
   if (lastRaw && Math.hypot(raw.x - lastRaw.x, raw.y - lastRaw.y) < 0.8) return;
   lastRaw = raw;
-  const a = 1 - S.flow * 0.8;
+  // Speed-adaptive: small, slow movements (hand jitter) are smoothed;
+  // fast movements pass through almost directly, so the ink never lags behind.
+  const dist = Math.hypot(raw.x - last.x, raw.y - last.y);
+  const a = 1 - S.flow * 0.75 * Math.exp(-dist / 14);
   const p = { ...raw, x: last.x + (raw.x - last.x) * a, y: last.y + (raw.y - last.y) * a };
   if (Math.hypot(p.x - last.x, p.y - last.y) < 1) return;
   addPoint(current, p);
@@ -1204,24 +1212,23 @@ $('#timerBtn').onclick = (e) => {
   $('span', b).textContent = S.timer ? 'タイマー3秒' : 'タイマーなし';
 };
 function syncVoiceBtn() {
-  const v = VOICES.find((x) => x.id === S.voiceId) || VOICES[0];
   const b = $('#voiceBtn');
-  b.classList.toggle('on', v.id !== 'off');
-  $('span', b).textContent = `こえ：${v.name}`;
+  b.classList.toggle('on', S.voiceOn);
+  b.setAttribute('aria-pressed', S.voiceOn);
+  $('span', b).textContent = S.voiceOn ? 'こえ あり' : 'こえ なし';
 }
 $('#voiceBtn').onclick = () => {
   unlockAudio();
-  const i = VOICES.findIndex((x) => x.id === S.voiceId);
-  S.voiceId = VOICES[(i + 1) % VOICES.length].id;
-  localStorage.setItem('puri2k-voice', S.voiceId);
+  S.voiceOn = !S.voiceOn;
+  localStorage.setItem('puri2k-voice', S.voiceOn ? 'on' : 'off');
   syncVoiceBtn();
-  loadVoice(S.voiceId);
-  // preview the new voice once its clip is ready
-  const t0 = performance.now();
-  (function tryPlay() {
-    if (clipBuf.get(`${S.voiceId}/cheese`)) say('cheese');
-    else if (S.voiceId !== 'off' && performance.now() - t0 < 2500) setTimeout(tryPlay, 120);
-  })();
+  if (S.voiceOn) {
+    const t0 = performance.now();
+    (function tryPlay() {
+      if (clipBuf.get(`${VOICE}/cheese`)) say('cheese');
+      else if (performance.now() - t0 < 2500) setTimeout(tryPlay, 120);
+    })();
+  } else { try { playing?.stop(); } catch {} }
 };
 syncVoiceBtn();
 $$('.mode-switch button').forEach((b) => b.addEventListener('click', () => {

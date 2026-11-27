@@ -339,27 +339,33 @@ export function renderStroke(ctx, st, t = 0, animate = false) {
 // outline/glow is drawn first, then every core on top (purikura style).
 export const MERGE_PENS = new Set(['fuchi', 'neon']);
 
+// Three passes over the whole run so a later stroke never paints over an
+// earlier stroke's inner layer:  under = white rim / glow,  mid = colour,  top = bright core.
 function mergePass(ctx, st, pass) {
   const s = st.size;
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  smoothPath(ctx, st.points);
   if (st.pen === 'fuchi') {
+    if (pass === 'top') return;
+    smoothPath(ctx, st.points);
     ctx.strokeStyle = pass === 'under' ? '#ffffff' : st.color;
     ctx.lineWidth = pass === 'under' ? s * 1.9 : s;
     ctx.stroke();
-  } else { // neon
-    if (pass === 'under') {
-      ctx.shadowColor = st.color; ctx.shadowBlur = s * 1.6;
-      ctx.strokeStyle = st.color; ctx.lineWidth = s;
-      ctx.stroke(); ctx.stroke();
-    } else {
-      ctx.strokeStyle = st.color; ctx.lineWidth = s; ctx.stroke();
-      ctx.strokeStyle = mix(st.color, '#ffffff', 0.8); ctx.lineWidth = s * 0.38; ctx.stroke();
-    }
+    return;
+  }
+  // neon
+  smoothPath(ctx, st.points);
+  if (pass === 'under') {
+    ctx.shadowColor = st.color; ctx.shadowBlur = s * 1.6;
+    ctx.strokeStyle = st.color; ctx.lineWidth = s;
+    ctx.stroke(); ctx.stroke();
+  } else if (pass === 'mid') {
+    ctx.strokeStyle = st.color; ctx.lineWidth = s; ctx.stroke();
+  } else {
+    ctx.strokeStyle = mix(st.color, '#ffffff', 0.8); ctx.lineWidth = s * 0.38; ctx.stroke();
   }
 }
 function renderRun(ctx, run) {
-  for (const pass of ['under', 'over']) {
+  for (const pass of ['under', 'mid', 'top']) {
     for (const st of run) {
       if (!st.points.length) continue;
       ctx.save(); ctx.globalAlpha = st.opacity; mergePass(ctx, st, pass); ctx.restore();
