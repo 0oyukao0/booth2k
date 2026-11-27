@@ -24,8 +24,10 @@ export const WORDS = [
   { text: 'ハピバ♪', style: 'colorful', color: '#ff3eb5' },
   { text: 'おそろい', style: 'fukuro', color: '#3fb6ff' },
   { text: 'らぶらぶ', style: 'stack', color: '#ff5fa8' },
+  { text: 'ゆかすた♡', style: 'balloon', color: '#ff3eb5' },
+  { text: 'ゆかすた', style: 'fukuro', color: '#a774ff' },
 ];
-export const CAPTION_PRESETS = ['なかよし♡', 'ずっともだょ♡', '♡LOVE♡', 'おそろい♡', 'ハピバ♪', 'プリ♡2K'];
+export const CAPTION_PRESETS = ['なかよし♡', 'ゆかすた♡', 'ずっともだょ♡', '♡LOVE♡', 'おそろい♡', 'ハピバ♪', 'プリ♡2K'];
 const UPX = 130; // usamimi stamp size, px per em at scale 1
 export const ANIMS = [
   { id: 'none', name: '止める' },

@@ -1,5 +1,5 @@
 import { FilterRenderer, FILTERS, ANIMATED_FILTERS, DEFAULT_ADJUST } from './filters.js';
-import { PENS, ANIMATED_PENS, newStroke, addPoint, renderStroke, renderStrokes, drawPenPreview } from './pens.js';
+import { PENS, ANIMATED_PENS, MERGE_PENS, newStroke, addPoint, renderStroke, renderStrokes, renderList, drawPenPreview } from './pens.js';
 import {
   ART, EMOJI, WORDS, ANIMS, FRAMES, makeSticker, drawSticker, drawFrame,
   drawDateStamp, dateString, rrect, CAPTION_PRESETS,
@@ -21,7 +21,7 @@ const S = {
   stream: null,
   mode: 'photo',
   timer: true,
-  voice: true,
+  voiceId: localStorage.getItem('puri2k-voice') || 'hina',
   busy: false,
   base: null,         // { still: canvas(1080x1440, mirror baked), video?, mirror, duration }
   filter: 0,
@@ -36,6 +36,7 @@ const S = {
   color: '#ff3eb5',
   sizes: Object.fromEntries(PENS.map((p) => [p.id, p.size])),
   opacity: 1,
+  flow: 0.5,          // stabilizer strength 0..1
   pencilOnly: false,
   pencilSeen: false,
   recent: [],
@@ -124,20 +125,53 @@ function stopCamera() {
   S.stream = null;
 }
 
-/* ---------- purikura machine voice ---------- */
-let jaVoice = null;
-function pickVoice() {
-  const vs = window.speechSynthesis?.getVoices() || [];
-  jaVoice = vs.find((v) => /^ja/i.test(v.lang) && /Kyoko|O-ren|Nanami|Haruka/i.test(v.name)) || vs.find((v) => /^ja/i.test(v.lang)) || null;
+/* ---------- purikura voice (ElevenLabs clips in audio/<voice>/<key>.mp3) ---------- */
+const VOICES = [
+  { id: 'hina', name: 'ヒナ' },
+  { id: 'romaco', name: 'ロマコ' },
+  { id: 'kuon', name: 'クオン' },
+  { id: 'off', name: 'なし' },
+];
+const CLIPS = ['ready', 'n3', 'n2', 'n1', 'cheese', 'next', 'done', 'done4'];
+let actx = null;
+const clipBuf = new Map();
+let playing = null;
+
+// Must be called from a tap so iOS allows audio for the rest of the session.
+function unlockAudio() {
+  if (!actx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    actx = new AC();
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}
+  }
+  if (actx.state === 'suspended') actx.resume();
+  loadVoice(S.voiceId);
 }
-if (window.speechSynthesis) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
-function say(text) {
-  if (!S.voice || !window.speechSynthesis || !text) return;
-  speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(text);
-  u.lang = 'ja-JP'; u.rate = 1.15; u.pitch = 1.5;
-  if (jaVoice) u.voice = jaVoice;
-  speechSynthesis.speak(u);
+function loadVoice(id) {
+  if (!actx || id === 'off') return;
+  for (const k of CLIPS) {
+    const key = `${id}/${k}`;
+    if (clipBuf.has(key)) continue;
+    clipBuf.set(key, null);
+    fetch(`audio/${key}.mp3`).then((r) => r.arrayBuffer())
+      .then((b) => new Promise((res, rej) => actx.decodeAudioData(b, res, rej)))
+      .then((buf) => clipBuf.set(key, buf))
+      .catch(() => clipBuf.delete(key));
+  }
+}
+// Plays a clip; resolves when it ends (immediately if voice is off or not loaded).
+function say(k) {
+  if (S.voiceId === 'off' || !actx) return Promise.resolve();
+  const buf = clipBuf.get(`${S.voiceId}/${k}`);
+  if (!buf) return Promise.resolve();
+  try { playing?.stop(); } catch {}
+  const src = actx.createBufferSource();
+  src.buffer = buf;
+  src.connect(actx.destination);
+  src.start();
+  playing = src;
+  return new Promise((r) => { src.onended = r; setTimeout(r, buf.duration * 1000 + 200); });
 }
 
 function popText(el, text, phrase = false) {
@@ -146,18 +180,23 @@ function popText(el, text, phrase = false) {
   el.classList.toggle('phrase', phrase);
   el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
 }
+const LEAD_TEXT = { ready: 'ポーズきめてね♡', next: 'つぎ、いくよ!' };
 async function countdown(lead = '') {
   const el = $('#countdown');
-  if (lead) { popText(el, lead, true); say(lead); await sleep(S.timer ? 1300 : 900); }
-  if (!S.timer) { el.textContent = ''; return; }
-  for (const n of [3, 2, 1]) {
-    popText(el, n);
-    say({ 3: 'さん', 2: 'に', 1: 'いち' }[n]);
-    await sleep(900);
+  if (lead) {
+    popText(el, LEAD_TEXT[lead], true);
+    await Promise.all([say(lead), sleep(S.timer ? 900 : 600)]);
+  }
+  if (S.timer) {
+    for (const n of [3, 2, 1]) {
+      popText(el, n);
+      say(`n${n}`);
+      await sleep(900);
+    }
   }
   popText(el, 'ハイ、チーズ♡', true);
-  say('はい、チーズ！');
-  await sleep(500);
+  say('cheese');
+  await sleep(750);
   el.textContent = '';
   el.classList.remove('phrase');
 }
@@ -174,13 +213,15 @@ async function shoot() {
   S.busy = true;
   try {
     if (S.mode === 'grid4') { await shootGrid(); return; }
-    await countdown();
+    await countdown('ready');
     if (S.mode === 'photo') {
       flash();
       const still = grabStill();
+      say('done');
       await setBase({ still, mirror: false });
     } else {
       await recordLive();
+      say('done');
     }
   } finally { S.busy = false; }
 }
@@ -192,13 +233,13 @@ async function shootGrid() {
   badge.classList.remove('hidden');
   for (let i = 0; i < 4; i++) {
     badge.textContent = `${i + 1} / 4 枚目`;
-    await countdown(i === 0 ? '' : 'つぎ、いくよ！');
+    await countdown(i === 0 ? 'ready' : 'next');
     flash();
     shots.push(grabStill());
     await sleep(400);
   }
   badge.classList.add('hidden');
-  say('おつかれさま！らくがきタイムだよ');
+  say('done4');
   await setBase({ still: gridSheet(shots) });
 }
 function gridSheet(shots) {
@@ -367,9 +408,9 @@ function drawOverlay(ctx) {
     ctx.beginPath(); rrect(ctx, -w / 2, -h / 2, w, h, 12 * k); ctx.stroke();
     ctx.setLineDash([]);
     // delete handle (top-left)
-    handle(ctx, -w / 2, -h / 2, 20 * k, '#ff2a9b', '×');
+    handle(ctx, -w / 2, -h / 2, 21 * k, '#ff2a9b', 'close');
     // scale/rotate handle (bottom-right)
-    handle(ctx, w / 2, h / 2, 20 * k, '#2b2470', '⟲');
+    handle(ctx, w / 2, h / 2, 21 * k, '#2b2470', 'resize');
     ctx.restore();
   }
   if (S.hover && S.tab === 'draw') {
@@ -382,13 +423,27 @@ function drawOverlay(ctx) {
     ctx.restore();
   }
 }
-function handle(ctx, x, y, r, fill, glyph) {
+// Corner handle with a vector icon, so it is always exactly centered.
+function handle(ctx, x, y, r, fill, icon) {
   ctx.save();
   ctx.shadowBlur = 0;
-  ctx.fillStyle = fill; ctx.strokeStyle = '#fff'; ctx.lineWidth = r * 0.2;
-  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = '#fff'; ctx.font = `900 ${r * 1.3}px system-ui`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText(glyph, x, y + r * 0.05);
+  ctx.translate(x, y);
+  ctx.fillStyle = fill; ctx.strokeStyle = '#fff'; ctx.lineWidth = r * 0.18;
+  ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.lineWidth = r * 0.17; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.beginPath();
+  if (icon === 'close') {
+    const k = r * 0.36;
+    ctx.moveTo(-k, -k); ctx.lineTo(k, k);
+    ctx.moveTo(k, -k); ctx.lineTo(-k, k);
+  } else {
+    // resize (+ rotate by dragging around): diagonal double arrow
+    const k = r * 0.4, hd = r * 0.32;
+    ctx.moveTo(-k, -k); ctx.lineTo(k, k);
+    ctx.moveTo(k - hd, k); ctx.lineTo(k, k); ctx.lineTo(k, k - hd);
+    ctx.moveTo(-k + hd, -k); ctx.lineTo(-k, -k); ctx.lineTo(-k, -k + hd);
+  }
+  ctx.stroke();
   ctx.restore();
 }
 // design units per CSS pixel — keeps handles finger-sized at any zoom
@@ -418,11 +473,26 @@ function loop(now) {
   requestAnimationFrame(loop);
 }
 
+// Layer with every stroke before the trailing ふちどり/ネオン run, cached while drawing.
+const prefixLayer = mk(W, H);
+let prefixFor = null, prefixK = -1;
 function syncWork() {
   const w = workLayer.getContext('2d');
   w.clearRect(0, 0, W, H);
-  w.drawImage(drawLayer, 0, 0);
-  if (current) renderStroke(w, current, performance.now() / 1000, true);
+  const t = performance.now() / 1000;
+  if (current && MERGE_PENS.has(current.pen)) {
+    let k = S.strokes.length;
+    while (k > 0 && S.strokes[k - 1].pen === current.pen) k--;
+    if (prefixFor !== S.strokes || prefixK !== k) {
+      renderStrokes(prefixLayer.getContext('2d'), S.strokes.slice(0, k), 0, false);
+      prefixFor = S.strokes; prefixK = k;
+    }
+    w.drawImage(prefixLayer, 0, 0);
+    renderList(w, [...S.strokes.slice(k), current], t, true);
+  } else {
+    w.drawImage(drawLayer, 0, 0);
+    if (current) renderStroke(w, current, t, true);
+  }
   dirty = true;
 }
 function rebuildDrawLayer() {
@@ -542,24 +612,44 @@ function beginStroke(e) {
   S.selected = null; updateSelBar();
   currentPointer = { id: e.pointerId, type: e.pointerType };
   current = newStroke(S.pen, S.color, S.sizes[S.pen], S.opacity);
-  addPoint(current, readPoint(e));
+  lastRaw = readPoint(e);
+  addPoint(current, lastRaw);
   S.hover = null;
   syncWork();
 }
+// Stabilizer ("flow"): the ink trails the pen a little, which irons out jitter.
+let lastRaw = null;
 function extendStroke(e) {
   const pts = current.points;
   const last = pts[pts.length - 1];
-  const p = readPoint(e, last);
-  if (Math.hypot(p.x - last.x, p.y - last.y) < 1.2) return;
+  const raw = readPoint(e, last);
+  if (lastRaw && Math.hypot(raw.x - lastRaw.x, raw.y - lastRaw.y) < 0.8) return;
+  lastRaw = raw;
+  const a = 1 - S.flow * 0.8;
+  const p = { ...raw, x: last.x + (raw.x - last.x) * a, y: last.y + (raw.y - last.y) * a };
+  if (Math.hypot(p.x - last.x, p.y - last.y) < 1) return;
   addPoint(current, p);
 }
+// Ease the trailing ink up to where the pen lifted.
+function catchUp() {
+  if (!current || !lastRaw) return;
+  const pts = current.points;
+  for (let i = 0; i < 6; i++) {
+    const last = pts[pts.length - 1];
+    const d = Math.hypot(lastRaw.x - last.x, lastRaw.y - last.y);
+    if (d < 1) break;
+    addPoint(current, { ...lastRaw, x: last.x + (lastRaw.x - last.x) * 0.5, y: last.y + (lastRaw.y - last.y) * 0.5 });
+  }
+}
 function endStroke(cancel) {
+  if (!cancel) catchUp();
   const st = current;
-  current = null; currentPointer = null;
+  current = null; currentPointer = null; lastRaw = null;
   if (!cancel && st && st.points.length) {
     pushHistory();
     S.strokes = [...S.strokes, st];
-    renderStroke(drawLayer.getContext('2d'), st, 0, false);
+    if (MERGE_PENS.has(st.pen)) renderStrokes(drawLayer.getContext('2d'), S.strokes, 0, false);
+    else renderStroke(drawLayer.getContext('2d'), st, 0, false);
   }
   syncWork();
 }
@@ -684,8 +774,10 @@ function buildAnimRow() {
     row.appendChild(b);
   }
 }
+let handleHintShown = false;
 function updateSelBar() {
   const on = !!S.selected && S.stickers.includes(S.selected);
+  if (on && !handleHintShown) { handleHintShown = true; toast('右下の ⤡ で大きさと向き、2本指でも変えられるよ'); }
   $('#selBar').classList.toggle('hidden', !on);
   if (on) $$('#animRow button').forEach((b) => b.classList.toggle('on', b.dataset.anim === S.selected.anim));
   dirty = true;
@@ -815,6 +907,7 @@ function syncSize() {
   $('#sizeOut').textContent = S.sizes[S.pen];
 }
 $('#sizeIn').addEventListener('input', (e) => { S.sizes[S.pen] = +e.target.value; $('#sizeOut').textContent = e.target.value; });
+$('#flowIn').addEventListener('input', (e) => { S.flow = +e.target.value; $('#flowOut').textContent = Math.round(S.flow * 10); });
 $('#opIn').addEventListener('input', (e) => { S.opacity = +e.target.value; $('#opOut').textContent = `${Math.round(S.opacity * 100)}%`; });
 $('#pencilOnly').addEventListener('change', (e) => { S.pencilOnly = e.target.checked; if (S.pencilOnly) showPencilHint(); });
 $('#clearDraw').onclick = () => {
@@ -1098,11 +1191,11 @@ function goCamera() {
   show('camera');
   startCamera();
 }
-$('#startBtn').onclick = goCamera;
+$('#startBtn').onclick = () => { unlockAudio(); goCamera(); };
 $('#uploadStartBtn').onclick = () => $('#fileInput').click();
 $$('[data-action="upload"]').forEach((b) => (b.onclick = () => $('#fileInput').click()));
 $('#fileInput').addEventListener('change', (e) => { loadFile(e.target.files[0]); e.target.value = ''; });
-$('#shutterBtn').onclick = shoot;
+$('#shutterBtn').onclick = () => { unlockAudio(); shoot(); };
 $('#flipBtn').onclick = () => { S.facing = S.facing === 'user' ? 'environment' : 'user'; startCamera(); };
 $('#timerBtn').onclick = (e) => {
   S.timer = !S.timer;
@@ -1110,13 +1203,27 @@ $('#timerBtn').onclick = (e) => {
   b.classList.toggle('on', S.timer); b.setAttribute('aria-pressed', S.timer);
   $('span', b).textContent = S.timer ? 'タイマー3秒' : 'タイマーなし';
 };
-$('#voiceBtn').onclick = (e) => {
-  S.voice = !S.voice;
-  const b = e.currentTarget;
-  b.classList.toggle('on', S.voice); b.setAttribute('aria-pressed', S.voice);
-  $('span', b).textContent = S.voice ? '音声あり' : '音声なし';
-  if (!S.voice) window.speechSynthesis?.cancel();
+function syncVoiceBtn() {
+  const v = VOICES.find((x) => x.id === S.voiceId) || VOICES[0];
+  const b = $('#voiceBtn');
+  b.classList.toggle('on', v.id !== 'off');
+  $('span', b).textContent = `こえ：${v.name}`;
+}
+$('#voiceBtn').onclick = () => {
+  unlockAudio();
+  const i = VOICES.findIndex((x) => x.id === S.voiceId);
+  S.voiceId = VOICES[(i + 1) % VOICES.length].id;
+  localStorage.setItem('puri2k-voice', S.voiceId);
+  syncVoiceBtn();
+  loadVoice(S.voiceId);
+  // preview the new voice once its clip is ready
+  const t0 = performance.now();
+  (function tryPlay() {
+    if (clipBuf.get(`${S.voiceId}/cheese`)) say('cheese');
+    else if (S.voiceId !== 'off' && performance.now() - t0 < 2500) setTimeout(tryPlay, 120);
+  })();
 };
+syncVoiceBtn();
 $$('.mode-switch button').forEach((b) => b.addEventListener('click', () => {
   S.mode = b.dataset.mode;
   $$('.mode-switch button').forEach((x) => x.classList.toggle('on', x === b));

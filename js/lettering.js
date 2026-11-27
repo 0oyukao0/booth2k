@@ -1,7 +1,7 @@
 // 「うさみみ」lettering: fixed words pre-outlined from the free font by 鈴木メモ,
 // drawn with the layered effects from suzukimemo.com/post-10548
 // (Stroke = 主線, Fill = 塗り, StrokePlus = 太い主線).
-import { GLYPHS, TRACK, WORDS } from './usamimi-words.js';
+import { GLYPHS, WORDS } from './usamimi-words.js';
 import { mix } from './pens.js';
 
 export const UW_WORDS = new Set(WORDS);
@@ -19,29 +19,33 @@ export const EFFECTS = [
 const RAINBOW = ['#ff5fa8', '#ffa21f', '#ffd43b', '#4fd17a', '#3fb6ff', '#a774ff'];
 const INK = '#2b1d55';
 const PAD = 16; // room for outer outlines, in em units
+// Optical spacing: glyphs are packed by their ink bounds (StrokePlus outline),
+// so wide and narrow characters sit equally close. Negative = slight overlap.
+const GAP = -2.5;
 
 const cache = new Map();
 function glyph(ch) {
   let g = cache.get(ch);
   if (!g) {
-    const [adv, s, f, p] = GLYPHS[ch];
-    g = { adv, s: new Path2D(s), f: new Path2D(f), p: new Path2D(p), d: { s, f, p } };
+    const [adv, s, f, p, x0, x1] = GLYPHS[ch];
+    g = { adv, x0, x1, s: new Path2D(s), f: new Path2D(f), p: new Path2D(p), d: { s, f, p } };
     cache.set(ch, g);
   }
   return g;
 }
 
 export function layout(text) {
-  let x = 0;
+  let cur = 0;
   const gs = [];
   for (const ch of text) {
-    if (ch === ' ') { x += 30; continue; }
+    if (ch === ' ') { cur += 24; continue; }
     if (!GLYPHS[ch]) continue;
     const g = glyph(ch);
+    const x = cur - g.x0;
     gs.push({ x, g, i: gs.length });
-    x += g.adv + TRACK;
+    cur = x + g.x1 + GAP;
   }
-  return { w: Math.max(10, x - TRACK), h: 100, glyphs: gs };
+  return { w: Math.max(10, cur - GAP), h: 100, glyphs: gs };
 }
 
 // Size of a word drawn at `px` pixels per em, including outline padding.
@@ -84,8 +88,9 @@ export function drawWord(ctx, text, style, color, px) {
         fat(ctx, g.f, gr, 4);
         ctx.save(); ctx.clip(g.f);
         ctx.fillStyle = 'rgba(255,255,255,0.9)';
-        ctx.beginPath(); ctx.ellipse(g.adv * 0.3, 30, 9, 4.5, -0.6, 0, Math.PI * 2); ctx.fill();
-        ctx.beginPath(); ctx.arc(g.adv * 0.47, 22, 2.6, 0, Math.PI * 2); ctx.fill();
+        const gw = g.x1 - g.x0;
+        ctx.beginPath(); ctx.ellipse(g.x0 + gw * 0.3, 30, 9, 4.5, -0.6, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(g.x0 + gw * 0.48, 22, 2.6, 0, Math.PI * 2); ctx.fill();
         ctx.restore();
         ctx.fillStyle = mix(base, '#000000', 0.5); ctx.fill(g.s);
       });

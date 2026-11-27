@@ -72,27 +72,49 @@ void main(){
     c = tex(uv);
   }
 
-  if (u_mode == 5 || u_mode == 9 || u_mode == 10) { // soft blur family
-    vec3 b = vec3(0.0);
-    vec2 r = vec2(14.0) / u_res;
-    for (int i = 0; i < 8; i++) {
-      float a = float(i) * 0.785398;
-      b += tex(uv + vec2(cos(a), sin(a)) * r);
-      b += tex(uv + vec2(cos(a + 0.39), sin(a + 0.39)) * r * 2.2);
+  // Radius in UV units, so thumbnails and full-size renders look the same.
+  vec2 px = vec2(1.0 / 1080.0, 1.0 / 1440.0);
+
+  if (u_mode == 5 || u_mode == 9 || u_mode == 10) {
+    // Edge-preserving (bilateral) smoothing: neighbours only count when their
+    // colour is close, so skin evens out but eyes, brows, lips and hair stay crisp.
+    vec3 c0 = c;
+    vec3 sum = c0;
+    float wsum = 1.0;
+    for (int i = 0; i < 12; i++) {
+      float a = float(i) * 0.5236;
+      vec2 dir = vec2(cos(a), sin(a)) * px;
+      for (int j = 1; j <= 3; j++) {
+        vec3 sc = tex(uv + dir * (4.5 * float(j)));
+        vec3 d = sc - c0;
+        float w = exp(-dot(d, d) * 40.0) * (1.0 - float(j) * 0.15);
+        sum += sc * w;
+        wsum += w;
+      }
     }
-    b /= 16.0;
-    if (u_mode == 5) { // dreamy: soft bloom + pink haze
-      c = mix(c, max(c, b), 0.65);
-      c = mix(c, vec3(1.0, 0.82, 0.95), 0.14);
-      c = c * 0.9 + 0.07;
-    } else if (u_mode == 9) { // bihada: smooth skin, soft and rosy
-      c = mix(c, b, 0.5);
-      c = c * 0.93 + 0.08;
-      c = mix(c, vec3(1.0, 0.86, 0.9), 0.07);
-    } else { // bihaku mori: blown-out purikura white
-      c = mix(c, max(c, b), 0.5);
-      c = 1.0 - (1.0 - c) * 0.68;
-      c *= vec3(1.0, 0.97, 1.03);
+    vec3 smooth_ = sum / wsum;
+    if (u_mode == 5) {
+      // ゆめかわ: light smoothing; only bright areas glow (dark eyes/brows stay clean), pastel wash.
+      c = mix(c0, smooth_, 0.5);
+      vec3 glow = vec3(0.0);
+      for (int i = 0; i < 12; i++) {
+        float a = float(i) * 0.5236;
+        glow += max(tex(uv + vec2(cos(a), sin(a)) * px * 22.0) - 0.6, 0.0);
+      }
+      glow = glow / 12.0 * smoothstep(0.35, 0.8, luma(c));
+      c += glow * vec3(1.6, 1.25, 1.7);
+      c = c * 0.93 + vec3(0.06, 0.04, 0.07);
+      c = mix(c, vec3(1.0, 0.85, 0.97), 0.1);
+    } else if (u_mode == 9) { // 美肌: smooth + a touch brighter and rosier, contrast kept
+      c = mix(c0, smooth_, 0.8);
+      c = c * 1.03 + 0.025;
+      c *= vec3(1.02, 0.99, 1.0);
+    } else { // 美白盛り: smooth, lifted whites, cool-pink, keeps dark features
+      c = mix(c0, smooth_, 0.75);
+      float L = luma(c);
+      c += (1.0 - c) * 0.32 * smoothstep(0.15, 0.85, L);  // brighten mids/highs, not shadows
+      c *= vec3(0.99, 0.98, 1.03);
+      c = (c - 0.5) * 1.06 + 0.5;
     }
   }
 

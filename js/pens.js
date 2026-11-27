@@ -335,9 +335,54 @@ export function renderStroke(ctx, st, t = 0, animate = false) {
   ctx.restore();
 }
 
+// Pens whose consecutive strokes merge where they cross: every stroke's
+// outline/glow is drawn first, then every core on top (purikura style).
+export const MERGE_PENS = new Set(['fuchi', 'neon']);
+
+function mergePass(ctx, st, pass) {
+  const s = st.size;
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  smoothPath(ctx, st.points);
+  if (st.pen === 'fuchi') {
+    ctx.strokeStyle = pass === 'under' ? '#ffffff' : st.color;
+    ctx.lineWidth = pass === 'under' ? s * 1.9 : s;
+    ctx.stroke();
+  } else { // neon
+    if (pass === 'under') {
+      ctx.shadowColor = st.color; ctx.shadowBlur = s * 1.6;
+      ctx.strokeStyle = st.color; ctx.lineWidth = s;
+      ctx.stroke(); ctx.stroke();
+    } else {
+      ctx.strokeStyle = st.color; ctx.lineWidth = s; ctx.stroke();
+      ctx.strokeStyle = mix(st.color, '#ffffff', 0.8); ctx.lineWidth = s * 0.38; ctx.stroke();
+    }
+  }
+}
+function renderRun(ctx, run) {
+  for (const pass of ['under', 'over']) {
+    for (const st of run) {
+      if (!st.points.length) continue;
+      ctx.save(); ctx.globalAlpha = st.opacity; mergePass(ctx, st, pass); ctx.restore();
+    }
+  }
+}
+
+// Renders strokes in order; consecutive ふちどり/ネオン strokes are merged.
+export function renderList(ctx, strokes, t = 0, animate = false) {
+  let i = 0;
+  while (i < strokes.length) {
+    const st = strokes[i];
+    if (MERGE_PENS.has(st.pen)) {
+      let j = i;
+      while (j < strokes.length && strokes[j].pen === st.pen) j++;
+      renderRun(ctx, strokes.slice(i, j));
+      i = j;
+    } else { renderStroke(ctx, st, t, animate); i++; }
+  }
+}
 export function renderStrokes(ctx, strokes, t = 0, animate = false) {
   ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
-  for (const st of strokes) renderStroke(ctx, st, t, animate);
+  renderList(ctx, strokes, t, animate);
 }
 
 // Small sample stroke for the pen picker buttons.
