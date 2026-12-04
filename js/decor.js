@@ -30,7 +30,7 @@ export const WORDS = [
   { text: 'おそろい', style: 'fukuro', color: '#3fb6ff' },
   { text: 'らぶらぶ', style: 'stack', color: '#ff5fa8' },
 ];
-export const CAPTION_PRESETS = ['ゆかすた♡', 'ユカスタ♡', 'なかよし♡', 'ずっともだょ♡', '♡LOVE♡', 'おそろい♡', 'ハピバ♪', 'プリ♡2K'];
+export const CAPTION_PRESETS = ['ゆかすた♡', 'ユカスタ♡', 'なかよし♡', 'ずっともだょ♡', '♡LOVE♡', 'おそろい♡', 'ハピバ♪', 'プリ♡スタ'];
 const UPX = 130; // usamimi stamp size, px per em at scale 1
 export const ANIMS = [
   { id: 'none', name: '止める' },

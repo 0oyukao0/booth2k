@@ -1,4 +1,4 @@
-# プリ♡2K — 平成プリクラ風フォトブース（Webアプリ）
+# プリ♡スタ — 平成プリクラ風フォトブース（Webアプリ）
 
 公開URL: https://0oyukao0.github.io/booth2k/
 

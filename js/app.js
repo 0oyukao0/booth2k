@@ -1098,7 +1098,7 @@ async function exportPhoto() {
   const c = mk(W, H);
   composite(c.getContext('2d'), 0, { animate: false });
   const blob = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.92));
-  return new File([blob], `puri2k-${stamp()}.jpg`, { type: 'image/jpeg' });
+  return new File([blob], `purista-${stamp()}.jpg`, { type: 'image/jpeg' });
 }
 
 async function exportVideo() {
@@ -1146,7 +1146,7 @@ async function exportVideo() {
   filterDirty = true; // the shared GL canvas was used at another size
   const type = (rec.mimeType || mime || 'video/mp4').split(';')[0];
   const ext = type.includes('mp4') ? 'mp4' : 'webm';
-  return new File(chunks, `puri2k-${stamp()}.${ext}`, { type });
+  return new File(chunks, `purista-${stamp()}.${ext}`, { type });
 }
 
 async function runExport(kind) {
@@ -1181,7 +1181,7 @@ async function runExport(kind) {
 function shareNow() {
   const f = S.export?.file;
   if (!f) return;
-  const data = { files: [f], title: 'プリ♡2K' };
+  const data = { files: [f], title: 'プリ♡スタ' };
   if (navigator.canShare && navigator.canShare(data)) {
     navigator.share(data).catch((e) => { if (e.name !== 'AbortError') { toast('共有できなかったので保存するね'); download(); } });
   } else {
