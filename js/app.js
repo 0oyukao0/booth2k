@@ -1178,16 +1178,31 @@ async function runExport(kind) {
 }
 
 // Must run directly inside the tap handler so iOS allows the share sheet.
-function shareNow() {
+// Files only (no title/text), so iOS offers 画像を保存／ビデオを保存 and Instagram's ストーリーズ.
+const canShareFiles = (f) => !!(f && navigator.canShare && navigator.canShare({ files: [f] }));
+function shareFiles(fallback) {
   const f = S.export?.file;
   if (!f) return;
-  const data = { files: [f], title: 'プリ♡スタ' };
-  if (navigator.canShare && navigator.canShare(data)) {
-    navigator.share(data).catch((e) => { if (e.name !== 'AbortError') { toast('共有できなかったので保存するね'); download(); } });
-  } else {
-    toast('このブラウザは共有シートが使えないので保存するね');
-    download();
-  }
+  if (canShareFiles(f)) {
+    navigator.share({ files: [f] }).catch((e) => { if (e.name !== 'AbortError') fallback(); });
+  } else fallback();
+}
+function shareNow() {
+  shareFiles(() => { toast('共有できなかったので保存するね'); download(); });
+}
+// A web page can't write to Photos by itself; on iPhone/iPad the share sheet's
+// 画像を保存／ビデオを保存 is the one-tap way into the camera roll.
+function saveToPhotos() {
+  if (canShareFiles(S.export?.file)) {
+    toast(S.export.type === 'photo' ? '「画像を保存」をタップしてね' : '「ビデオを保存」をタップしてね');
+    shareFiles(download);
+  } else download();
+}
+function shareInsta() {
+  if (canShareFiles(S.export?.file)) {
+    toast('「Instagram」→「ストーリーズ」を選んでね');
+    shareFiles(() => toast('共有できなかったよ。保存してからインスタで選んでね'));
+  } else toast('スマホで開くとインスタに送れるよ');
 }
 function download() {
   const ex = S.export;
@@ -1199,7 +1214,8 @@ function download() {
 
 $$('[data-export]').forEach((b) => b.addEventListener('click', () => runExport(b.dataset.export)));
 $('#doShare').onclick = shareNow;
-$('#doDownload').onclick = download;
+$('#doDownload').onclick = saveToPhotos;
+$('#doInsta').onclick = shareInsta;
 $('#doAnother').onclick = () => { closeSheet(); goCamera(); };
 $('#sheetClose').onclick = closeSheet;
 $('#shareSheet').addEventListener('click', (e) => { if (e.target.id === 'shareSheet') closeSheet(); });
