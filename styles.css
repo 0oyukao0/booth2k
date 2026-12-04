@@ -408,7 +408,7 @@ textarea:focus, .field input:focus { box-shadow: 0 0 0 3px rgba(180, 140, 255, 0
 }
 
 /* ---------- 「うさみみ」lettering (pre-outlined words, see js/lettering.js) ---------- */
-.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; color: transparent; text-shadow: none; -webkit-text-stroke: 0; }
 .uw { display: inline-flex; align-items: center; line-height: 1; }
 .uw svg { display: block; height: 1.35em; width: auto; overflow: visible; }
 .logo.uw svg { height: 1.12em; }
