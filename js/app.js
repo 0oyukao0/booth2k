@@ -1190,20 +1190,6 @@ function shareFiles(fallback) {
 function shareNow() {
   shareFiles(() => { toast('共有できなかったので保存するね'); download(); });
 }
-// A web page can't write to Photos by itself; on iPhone/iPad the share sheet's
-// 画像を保存／ビデオを保存 is the one-tap way into the camera roll.
-function saveToPhotos() {
-  if (canShareFiles(S.export?.file)) {
-    toast(S.export.type === 'photo' ? '「画像を保存」をタップしてね' : '「ビデオを保存」をタップしてね');
-    shareFiles(download);
-  } else download();
-}
-function shareInsta() {
-  if (canShareFiles(S.export?.file)) {
-    toast('「Instagram」→「ストーリーズ」を選んでね');
-    shareFiles(() => toast('共有できなかったよ。保存してからインスタで選んでね'));
-  } else toast('スマホで開くとインスタに送れるよ');
-}
 function download() {
   const ex = S.export;
   if (!ex) return;
@@ -1214,8 +1200,6 @@ function download() {
 
 $$('[data-export]').forEach((b) => b.addEventListener('click', () => runExport(b.dataset.export)));
 $('#doShare').onclick = shareNow;
-$('#doDownload').onclick = saveToPhotos;
-$('#doInsta').onclick = shareInsta;
 $('#doAnother').onclick = () => { closeSheet(); goCamera(); };
 $('#sheetClose').onclick = closeSheet;
 $('#shareSheet').addEventListener('click', (e) => { if (e.target.id === 'shareSheet') closeSheet(); });
