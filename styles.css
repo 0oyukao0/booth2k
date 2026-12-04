@@ -324,6 +324,9 @@ input[type=range]::-moz-range-thumb { width: 22px; height: 22px; border-radius: 
 .sticker-grid button { aspect-ratio: 1; border: 1.5px solid #fff; border-radius: 16px; background: rgba(255, 255, 255, 0.55); padding: 4px; display: flex; align-items: center; justify-content: center; }
 .sticker-grid button:active { transform: scale(0.92); }
 .sticker-grid canvas { width: 100%; height: 100%; }
+.sticker-grid.brand img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+.sticker-grid.brand button.on-dark { background: #23215a; }
+.brand-mark { height: 42px; width: auto; margin-top: 6px; }
 .sticker-grid.emoji button { font-size: 32px; font-family: "Apple Color Emoji", "Segoe UI Emoji", sans-serif; }
 
 .pen-row { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 8px; scrollbar-width: none; }

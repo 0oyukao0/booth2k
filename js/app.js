@@ -4,6 +4,7 @@ import {
   ART, EMOJI, WORDS, ANIMS, FRAMES, makeSticker, drawSticker, drawFrame,
   drawDateStamp, dateString, rrect, CAPTION_PRESETS,
 } from './decor.js';
+import { BRAND, brandSrc, loadBrand } from './brand.js';
 import { applyUI, EFFECTS, drawWord, measureWord, wordSVG, hasWord } from './lettering.js';
 
 const W = 1080, H = 1440;           // design / photo export size (3:4)
@@ -340,7 +341,7 @@ function hasGlitter() { return S.strokes.some((s) => ANIMATED_PENS.has(s.pen)) |
 function needsAnimation() {
   return !!S.base?.video || ANIMATED_FILTERS.has(S.filter) || hasGlitter() ||
     S.stickers.some((s) => s.anim !== 'none' || (s.kind === 'art' && ['loading', 'butterfly'].includes(s.key))) ||
-    ['holo', 'digicam', 'chrome', 'hearts', 'lace'].includes(S.frame);
+    ['holo', 'digicam', 'chrome', 'hearts', 'lace', 'yukasta'].includes(S.frame);
 }
 
 // Base (filtered) layer → ctx at W x H
@@ -796,7 +797,7 @@ $$('[data-sel]').forEach((b) => b.addEventListener('click', () => {
   if (b.dataset.sel === 'del') return deleteSelected();
   pushHistory();
   if (b.dataset.sel === 'dup') {
-    const c = makeSticker(st.kind, st.kind === 'art' ? st.key : st.kind === 'emoji' ? st.char : { text: st.text, style: st.style, color: st.color }, st.x + 50, st.y + 50, dctx);
+    const c = makeSticker(st.kind, (st.kind === 'art' || st.kind === 'img') ? st.key : st.kind === 'emoji' ? st.char : { text: st.text, style: st.style, color: st.color }, st.x + 50, st.y + 50, dctx);
     Object.assign(c, { s: st.s, r: st.r, anim: st.anim });
     S.stickers.push(c); S.selected = c;
   } else if (b.dataset.sel === 'front') {
@@ -853,6 +854,16 @@ $('#resetAdj').onclick = () => {
 
 /* ================= UI: stickers ================= */
 function buildStickerPanels() {
+  const brand = $('#brandGrid');
+  for (const b of BRAND) {
+    const btn = document.createElement('button');
+    btn.setAttribute('aria-label', b.label);
+    if (b.dark) btn.classList.add('on-dark');
+    const img = new Image(); img.src = brandSrc(b.id); img.alt = ''; img.draggable = false;
+    btn.appendChild(img);
+    btn.onclick = async () => { await loadBrand(); addSticker('img', b.id); };
+    brand.appendChild(btn);
+  }
   const art = $('#artGrid');
   for (const key of ART) {
     const b = document.createElement('button');
@@ -1258,6 +1269,7 @@ new ResizeObserver(fitCanvas).observe($('#stage'));
 
 // init
 applyUI();
+loadBrand().then(() => { dirty = true; buildFrameChips(); });
 buildUwEffects();
 buildUwWords();
 buildCaptionChips();

@@ -1,5 +1,6 @@
 import { heartPath } from './pens.js';
 import { drawWord, measureWord, hasWord, layout } from './lettering.js';
+import { brandImg, brandDims } from './brand.js';
 
 // Stickers, text, frames and the digicam date stamp — all drawn as vectors
 // so they stay crisp at export size and can animate in video.
@@ -12,6 +13,10 @@ export const ART = ['nekomimi', 'usamimi', 'crown', 'halo', 'heart', 'sparkle', 
 export const EMOJI = ['💖', '✨', '🦋', '🌸', '⭐️', '💿', '📀', '💾', '📟', '📼', '🎀', '🍒', '👽', '🛼', '💅', '🌈', '🔮', '🪩', '👑', '💋', '🧚', '🍓', '😎', '🫶'];
 // ことばスタンプ: pre-outlined 「うさみみ」 words + effect from suzukimemo.com/post-10548
 export const WORDS = [
+  { text: 'ゆかすた♡', style: 'balloon', color: '#ff3eb5' },
+  { text: 'ユカスタ', style: 'fukuro', color: '#6478e0' },
+  { text: 'ゆかすた', style: 'fukuro', color: '#a774ff' },
+  { text: 'ユカスタ♡', style: 'kuro', color: '#d4703f' },
   { text: 'ずっともだょ♡', style: 'balloon', color: '#ff5fa8' },
   { text: 'なかよし', style: 'fukuro', color: '#ff3eb5' },
   { text: 'LOVE♡', style: 'stack', color: '#ff3eb5' },
@@ -24,10 +29,8 @@ export const WORDS = [
   { text: 'ハピバ♪', style: 'colorful', color: '#ff3eb5' },
   { text: 'おそろい', style: 'fukuro', color: '#3fb6ff' },
   { text: 'らぶらぶ', style: 'stack', color: '#ff5fa8' },
-  { text: 'ゆかすた♡', style: 'balloon', color: '#ff3eb5' },
-  { text: 'ゆかすた', style: 'fukuro', color: '#a774ff' },
 ];
-export const CAPTION_PRESETS = ['なかよし♡', 'ゆかすた♡', 'ずっともだょ♡', '♡LOVE♡', 'おそろい♡', 'ハピバ♪', 'プリ♡2K'];
+export const CAPTION_PRESETS = ['ゆかすた♡', 'ユカスタ♡', 'なかよし♡', 'ずっともだょ♡', '♡LOVE♡', 'おそろい♡', 'ハピバ♪', 'プリ♡2K'];
 const UPX = 130; // usamimi stamp size, px per em at scale 1
 export const ANIMS = [
   { id: 'none', name: '止める' },
@@ -83,6 +86,10 @@ export function makeSticker(kind, payload, x, y, measureCtx) {
     st.anim = ART_ANIM[payload] || 'bob';
   } else if (kind === 'emoji') {
     st.char = payload; st.w = 210; st.h = 210; st.anim = 'bob';
+  } else if (kind === 'img') { // YUKA STUDIO brand stamp
+    st.key = payload;
+    [st.w, st.h] = brandDims(payload);
+    st.anim = payload.startsWith('dog') ? 'bob' : 'none';
   } else if (kind === 'uword') {
     Object.assign(st, payload); // {text, style, color}
     const m = measureWord(st.text, UPX);
@@ -135,6 +142,9 @@ export function drawSticker(ctx, st, t, animate) {
     ctx.font = `180px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(st.char, 0, 8);
+  } else if (st.kind === 'img') {
+    const img = brandImg(st.key);
+    if (img) ctx.drawImage(img, -st.w / 2, -st.h / 2, st.w, st.h);
   } else if (st.kind === 'uword') drawWord(ctx, st.text, st.style, st.color, UPX);
   else if (st.kind === 'text') drawText(ctx, st);
   ctx.restore();
@@ -485,6 +495,7 @@ function drawArt(ctx, key, t, animate) {
 /* ---------- frames ---------- */
 export const FRAMES = [
   { id: 'none', name: 'なし' },
+  { id: 'yukasta', name: 'ユカスタ' },
   { id: 'lace', name: 'レース' },
   { id: 'hearts', name: 'ハート' },
   { id: 'bubble', name: 'ドット' },
@@ -497,7 +508,7 @@ export const FRAMES = [
 // The photo area each frame leaves visible (used to place the date stamp).
 export function frameInner(id, W, H) {
   switch (id) {
-    case 'chrome': case 'holo': case 'bubble': case 'lace': case 'hearts': return { x: 60, y: 60, w: W - 120, h: H - 60 - 190 };
+    case 'chrome': case 'holo': case 'bubble': case 'lace': case 'hearts': case 'yukasta': return { x: 60, y: 60, w: W - 120, h: H - 60 - 190 };
     case 'window': return { x: 24, y: 24 + 92, w: W - 48, h: H - 48 - 92 - 74 };
     default: return { x: 0, y: 0, w: W, h: H };
   }
@@ -515,6 +526,27 @@ export function drawFrame(ctx, id, W, H, t, animate, caption, dateText) {
   const inner = frameInner(id, W, H);
   ctx.save();
   switch (id) {
+    case 'yukasta': { // YUKA STUDIO brand frame: navy + cream, logo at the bottom
+      borderPath(ctx, W, H, inner); ctx.fillStyle = '#23215a'; ctx.fill('evenodd');
+      ctx.save(); borderPath(ctx, W, H, inner); ctx.clip('evenodd');
+      ctx.fillStyle = 'rgba(239,232,212,0.13)';
+      for (let y = 18; y < H; y += 40) for (let x = (y / 40) % 2 ? 18 : 38; x < W; x += 40) { ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI * 2); ctx.fill(); }
+      // hand-drawn orange loop, like the logo's doodle
+      ctx.strokeStyle = '#d4703f'; ctx.lineWidth = 7; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(W - 40, 150); ctx.bezierCurveTo(W - 10, 80, W - 120, 20, W - 160, 40);
+      ctx.bezierCurveTo(W - 210, 60, W - 170, 110, W - 140, 90); ctx.stroke();
+      ctx.restore();
+      ctx.beginPath(); rrect(ctx, inner.x, inner.y, inner.w, inner.h, 42);
+      ctx.strokeStyle = '#efe8d4'; ctx.lineWidth = 10; ctx.stroke();
+      const logo = brandImg('logo-yukastudio');
+      if (logo) { const h = 150, w = h * logo.naturalWidth / logo.naturalHeight; ctx.drawImage(logo, W / 2 - w / 2, H - 95 - h / 2, w, h); }
+      const icon = brandImg('yu-icon');
+      if (icon) {
+        const k = animate ? 1 + 0.05 * Math.sin(t * 3) : 1;
+        ctx.save(); ctx.translate(92, 92); ctx.rotate(-0.12); ctx.scale(k, k); ctx.drawImage(icon, -62, -62, 124, 124); ctx.restore();
+      }
+      break;
+    }
     case 'lace': {
       borderPath(ctx, W, H, inner); ctx.fillStyle = '#ffd3ea'; ctx.fill('evenodd');
       ctx.save(); borderPath(ctx, W, H, inner); ctx.clip('evenodd');
