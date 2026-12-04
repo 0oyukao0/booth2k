@@ -1,6 +1,6 @@
 // Network-first service worker: always tries for the latest version,
 // falls back to the cached copy so the booth still opens with bad Wi-Fi.
-const CACHE = 'puri2k-v7';
+const CACHE = 'puri2k-v8';
 const ASSETS = [
   './', 'index.html', 'styles.css', 'manifest.webmanifest',
   'js/app.js', 'js/filters.js', 'js/pens.js', 'js/decor.js', 'js/lettering.js', 'js/usamimi-words.js', 'js/brand.js',

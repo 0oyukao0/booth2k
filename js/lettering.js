@@ -92,8 +92,8 @@ export function drawWord(ctx, text, style, color, px) {
         ctx.beginPath(); ctx.ellipse(g.x0 + gw * 0.3, 30, 9, 4.5, -0.6, 0, Math.PI * 2); ctx.fill();
         ctx.beginPath(); ctx.arc(g.x0 + gw * 0.48, 22, 2.6, 0, Math.PI * 2); ctx.fill();
         ctx.restore();
-        ctx.fillStyle = mix(base, '#000000', 0.5); ctx.fill(g.s);
       });
+      each(ctx, L, (g, i) => { ctx.fillStyle = mix(i % 2 ? mix(c, '#a774ff', 0.35) : c, '#000000', 0.5); ctx.fill(g.s); });
       break;
     }
     case 'colorful': { // 塗りをずらして重ねるカラフル文字
@@ -102,19 +102,22 @@ export function drawWord(ctx, text, style, color, px) {
         ctx.save(); ctx.translate(4, 4);
         fat(ctx, g.f, RAINBOW[i % RAINBOW.length], 7);
         ctx.restore();
-        ctx.fillStyle = INK; ctx.fill(g.s);
       });
+      each(ctx, L, (g) => { ctx.fillStyle = INK; ctx.fill(g.s); });
       break;
     }
     case 'kuro': { // くっきり黒フチ
       halo(ctx, L, 's', '#ffffff', 12);
-      each(ctx, L, (g) => { fat(ctx, g.f, c, 4); ctx.fillStyle = '#16121f'; ctx.fill(g.s); });
+      each(ctx, L, (g) => fat(ctx, g.f, c, 4));
+      each(ctx, L, (g) => { ctx.fillStyle = '#16121f'; ctx.fill(g.s); });
       break;
     }
     case 'pastel': { // パステル：版ズレ風ハイライト
       halo(ctx, L, 's', '#ffffff', 10);
       each(ctx, L, (g) => {
         fat(ctx, g.f, mix(c, '#ffffff', 0.62), 4);
+      });
+      each(ctx, L, (g) => {
         ctx.save(); ctx.translate(1.8, 1.8); ctx.fillStyle = '#ffffff'; ctx.fill(g.s); ctx.restore();
         ctx.fillStyle = mix(c, '#000000', 0.15); ctx.fill(g.s);
       });
@@ -124,7 +127,8 @@ export function drawWord(ctx, text, style, color, px) {
       halo(ctx, L, 'p', mix(c, '#000000', 0.35), 30);
       halo(ctx, L, 'p', '#ffffff', 19);
       halo(ctx, L, 'p', mix(c, '#ffffff', 0.45), 9);
-      each(ctx, L, (g) => { fat(ctx, g.f, '#ffffff', 4); ctx.fillStyle = c; ctx.fill(g.p); });
+      each(ctx, L, (g) => fat(ctx, g.f, '#ffffff', 4));
+      each(ctx, L, (g) => { ctx.fillStyle = c; ctx.fill(g.p); });
       break;
     }
     case 'stack': { // 積み上げ風の重ね文字
@@ -135,11 +139,13 @@ export function drawWord(ctx, text, style, color, px) {
         each(ctx, L, (g) => { fat(ctx, g.f, col, 5); ctx.fillStyle = col; ctx.fill(g.p); });
         ctx.restore();
       }
-      each(ctx, L, (g) => { fat(ctx, g.f, mix(c, '#ffffff', 0.78), 4); ctx.fillStyle = mix(c, '#000000', 0.3); ctx.fill(g.p); });
+      each(ctx, L, (g) => fat(ctx, g.f, mix(c, '#ffffff', 0.78), 4));
+      each(ctx, L, (g) => { ctx.fillStyle = mix(c, '#000000', 0.3); ctx.fill(g.p); });
       break;
     }
     default: { // UI-style plain: ink + white fill
-      each(ctx, L, (g) => { fat(ctx, g.f, '#ffffff', 3); ctx.fillStyle = c; ctx.fill(g.s); });
+      each(ctx, L, (g) => fat(ctx, g.f, '#ffffff', 3));
+      each(ctx, L, (g) => { ctx.fillStyle = c; ctx.fill(g.s); });
     }
   }
   ctx.restore();
@@ -159,14 +165,13 @@ export function wordSVG(text, opts = {}) {
     defs = `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${opts.grad[0]}"/><stop offset="1" stop-color="${opts.grad[1]}"/></linearGradient></defs>`;
     fill = `url(#${id})`;
   }
+  // Layer by layer across the whole word: every halo first (as one background),
+  // then every fill, then every outline, so no letter's halo cuts into its neighbour.
+  const pass = (fn) => L.glyphs.map((it) => `<g transform="translate(${it.x} 0)">${fn(it.g.d)}</g>`).join('');
   let body = '';
-  for (const it of L.glyphs) {
-    const d = it.g.d;
-    body += `<g transform="translate(${it.x} 0)">`;
-    if (hw) body += `<path d="${d.s}" style="fill:${opts.halo};stroke:${opts.halo};stroke-width:${hw};stroke-linejoin:round"/><path d="${d.f}" style="fill:${opts.halo};stroke:${opts.halo};stroke-width:${hw};stroke-linejoin:round"/>`;
-    body += `<path d="${d.f}" style="fill:${fill};stroke:${fill};stroke-width:3;stroke-linejoin:round"/>`;
-    body += `<path d="${d.s}" style="fill:${ink}"/></g>`;
-  }
+  if (hw) body += pass((d) => `<path d="${d.s}" style="fill:${opts.halo};stroke:${opts.halo};stroke-width:${hw};stroke-linejoin:round"/><path d="${d.f}" style="fill:${opts.halo};stroke:${opts.halo};stroke-width:${hw};stroke-linejoin:round"/>`);
+  body += pass((d) => `<path d="${d.f}" style="fill:${fill};stroke:${fill};stroke-width:3;stroke-linejoin:round"/>`);
+  body += pass((d) => `<path d="${d.s}" style="fill:${ink}"/>`);
   return `<svg viewBox="${-pad} ${-pad} ${L.w + pad * 2} ${100 + pad * 2}" aria-hidden="true" focusable="false">${defs}${body}</svg>`;
 }
 
